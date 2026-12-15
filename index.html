@@ -1764,6 +1764,7 @@ function loadLocal(){
 }
 function render(keepScroll){
   saveLocal();
+  if (typeof sbSchedulePush === 'function') sbSchedulePush();
   var y=window.scrollY;
   var app=document.getElementById("app");
   app.innerHTML = state.tab==="home"?homeHTML()
@@ -2179,8 +2180,159 @@ document.addEventListener("submit",function(ev){
     render(true);
   }
 });
+
+/* ---- Optional account sync (Supabase) ----
+   Signed out: data lives only on this device.
+   Signed in: data syncs to your private row; row-level security
+   means only your account can read or write it. */
+var SB_URL = "https://nrptdyywttltmzvsfywf.supabase.co";
+var SB_KEY = "sb_publishable_BYO1XkdcCkQOipjAJUYohw_3Vcs7ruF";
+var SESSION_KEY = "emergency-food-calculator-session";
+var SAVED_AT_KEY = "emergency-food-calculator-saved-at";
+var sbSession = null, sbPushTimer = null, sbSyncing = false;
+try { sbSession = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch(e) {}
+function sbHeaders(extra){
+  var h = {"apikey": SB_KEY, "Content-Type": "application/json"};
+  if (sbSession && sbSession.access_token) h["Authorization"] = "Bearer " + sbSession.access_token;
+  if (extra) for (var k in extra) h[k] = extra[k];
+  return h;
+}
+function sbSaveSession(s){
+  sbSession = s;
+  try {
+    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch(e) {}
+  sbRenderBar();
+}
+function sbStatus(msg){
+  var el = document.getElementById("sb-status");
+  if (el) el.textContent = msg;
+}
+function sbRenderBar(){
+  var bar = document.getElementById("sb-bar");
+  if (!bar){
+    bar = document.createElement("div");
+    bar.id = "sb-bar";
+    bar.style.cssText = "max-width:760px;margin:10px auto 0;padding:10px 14px;background:#eef4ff;border:1px solid #c7dbff;border-radius:14px;font-size:14px;color:#14213d";
+    var app = document.getElementById("app");
+    app.parentNode.insertBefore(bar, app);
+  }
+  if (sbSession && sbSession.email){
+    bar.innerHTML = '<strong>Account:</strong> ' + esc(sbSession.email) +
+      ' <span id="sb-status" style="color:#3d5a80">synced privately to your account</span>' +
+      ' <button type="button" id="sb-signout" style="float:right;border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:6px 12px;font-weight:600">Sign out</button>' +
+      '<div style="clear:both"></div>';
+    document.getElementById("sb-signout").onclick = function(){
+      sbSaveSession(null);
+      toast("Signed out. Your data stays on this device.");
+    };
+  } else {
+    bar.innerHTML = '<strong>Sync across devices (optional):</strong> ' +
+      '<span style="color:#3d5a80">sign in and your entries follow you; only your account can see them.</span>' +
+      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px">' +
+      '<button type="button" id="sb-signin" style="border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:9px 14px;font-weight:600">Email me a sign-in link</button></div>' +
+      '<div id="sb-status" style="color:#3d5a80;margin-top:6px"></div>';
+    document.getElementById("sb-signin").onclick = sbSendLink;
+  }
+}
+function sbSendLink(){
+  var email = (document.getElementById("sb-email").value || "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ sbStatus("Enter a valid email address."); return; }
+  sbStatus("Sending sign-in link…");
+  fetch(SB_URL + "/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {
+    method: "POST", headers: sbHeaders(), body: JSON.stringify({email: email, create_user: true})
+  }).then(function(r){
+    if (!r.ok) throw new Error("send failed");
+    sbStatus("Check your email and tap the sign-in link on this device. It brings you back here signed in.");
+  }).catch(function(){ sbStatus("Could not send the link. Check the address and try again."); });
+}
+function sbRefresh(){
+  if (!sbSession || !sbSession.refresh_token) return Promise.resolve(false);
+  return fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", headers: {"apikey": SB_KEY, "Content-Type": "application/json"},
+    body: JSON.stringify({refresh_token: sbSession.refresh_token})
+  }).then(function(r){ return r.ok ? r.json() : null; }).then(function(s){
+    if (!s || !s.access_token){ sbSaveSession(null); return false; }
+    s.email = sbSession.email;
+    sbSaveSession(s);
+    return true;
+  }).catch(function(){ return false; });
+}
+function sbFetchRemote(){
+  return fetch(SB_URL + "/rest/v1/user_data?select=data,updated_at", {headers: sbHeaders()})
+    .then(function(r){
+      if (r.status === 401) return sbRefresh().then(function(ok){ return ok ? sbFetchRemote() : null; });
+      return r.ok ? r.json() : null;
+    }).then(function(rows){ return rows && rows.length ? rows[0] : null; });
+}
+function sbPush(){
+  if (!sbSession || sbSyncing) return;
+  sbSyncing = true;
+  var payload = {user_id: sbSession.user_id, data: exportObject(), updated_at: new Date().toISOString()};
+  fetch(SB_URL + "/rest/v1/user_data", {
+    method: "POST",
+    headers: sbHeaders({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+    body: JSON.stringify(payload)
+  }).then(function(r){
+    if (r.status === 401) return sbRefresh().then(function(ok){ sbSyncing = false; if (ok) sbPush(); });
+    sbSyncing = false;
+    if (r.ok){
+      try { localStorage.setItem(SAVED_AT_KEY, payload.updated_at); } catch(e) {}
+      sbStatus("synced " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}));
+    } else sbStatus("sync will retry when you are back online");
+  }).catch(function(){ sbSyncing = false; sbStatus("offline — will sync when back online"); });
+}
+function sbSchedulePush(){
+  if (!sbSession) return;
+  clearTimeout(sbPushTimer);
+  sbPushTimer = setTimeout(sbPush, 1200);
+}
+function sbPullThenPush(){
+  if (!sbSession) return;
+  sbFetchRemote().then(function(remote){
+    var localAt = null;
+    try { localAt = localStorage.getItem(SAVED_AT_KEY); } catch(e) {}
+    if (remote && remote.data && (!localAt || remote.updated_at > localAt)){
+      try {
+        importObject(remote.data);
+        localStorage.setItem(SAVED_AT_KEY, remote.updated_at);
+        render();
+        toast("Loaded your synced data from your account.");
+      } catch(e) {}
+    } else {
+      sbPush();
+    }
+  }).catch(function(){});
+}
+function sbInit(){
+  var hash = location.hash || "";
+  if (hash.indexOf("access_token=") > -1){
+    var p = {};
+    hash.slice(1).split("&").forEach(function(kv){
+      var i = kv.indexOf("="); p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+    });
+    history.replaceState(null, "", location.pathname + location.search);
+    if (p.access_token){
+      fetch(SB_URL + "/auth/v1/user", {headers: {"apikey": SB_KEY, "Authorization": "Bearer " + p.access_token}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(u){
+          if (!u) return;
+          sbSaveSession({access_token: p.access_token, refresh_token: p.refresh_token, email: u.email, user_id: u.id});
+          toast("Signed in as " + u.email);
+          sbPullThenPush();
+        }).catch(function(){});
+    }
+  }
+  sbRenderBar();
+  if (sbSession) sbPullThenPush();
+  window.addEventListener("online", sbSchedulePush);
+}
+
 loadLocal();
 render();
+sbInit();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
 </script>
 </body>
