@@ -2229,25 +2229,51 @@ function sbRenderBar(){
     };
   } else {
     bar.innerHTML = '<strong>Sync across devices (optional):</strong> ' +
-      '<span style="color:#3d5a80">sign in and your entries follow you; only your account can see them.</span>' +
+      '<span style="color:#3d5a80">create an account and your entries follow you; only your account can see them.</span>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
+      '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="flex:2;min-width:150px;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px">' +
+      '<input id="sb-password" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="flex:2;min-width:150px;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px"></div>' +
       '<div style="display:flex;gap:8px;margin-top:8px">' +
-      '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px">' +
-      '<button type="button" id="sb-signin" style="border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:9px 14px;font-weight:600">Email me a sign-in link</button></div>' +
+      '<button type="button" id="sb-signin" style="flex:1;border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:10px 14px;font-weight:600">Sign in</button>' +
+      '<button type="button" id="sb-signup" style="flex:1;border:1px solid #0a6cff;background:#fff;color:#0a6cff;border-radius:9px;padding:10px 14px;font-weight:600">Create account</button></div>' +
       '<div id="sb-status" style="color:#3d5a80;margin-top:6px"></div>';
-    document.getElementById("sb-signin").onclick = sbSendLink;
+    document.getElementById("sb-signin").onclick = function(){ sbPasswordAuth(false); };
+    document.getElementById("sb-signup").onclick = function(){ sbPasswordAuth(true); };
   }
 }
-function sbSendLink(){
+function sbPasswordAuth(isSignup){
   var email = (document.getElementById("sb-email").value || "").trim();
+  var password = document.getElementById("sb-password").value || "";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ sbStatus("Enter a valid email address."); return; }
-  document.getElementById("sb-email").value = "";
-  sbStatus("Sending sign-in link to " + email + "…");
-  fetch(SB_URL + "/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {
-    method: "POST", headers: sbHeaders(), body: JSON.stringify({email: email, create_user: true})
-  }).then(function(r){
-    if (!r.ok) throw new Error("send failed");
-    sbStatus("Sign-in link sent to " + email + ". Check your email and tap the link on this device — it brings you back here signed in.");
-  }).catch(function(){ sbStatus("Could not send the link. Check the address and try again."); });
+  if (password.length < 8){ sbStatus("Password needs at least 8 characters."); return; }
+  document.getElementById("sb-password").value = "";
+  sbStatus(isSignup ? "Creating your account…" : "Signing in…");
+  var url = isSignup ? SB_URL + "/auth/v1/signup"
+                     : SB_URL + "/auth/v1/token?grant_type=password";
+  fetch(url, {
+    method: "POST", headers: {"apikey": SB_KEY, "Content-Type": "application/json"},
+    body: JSON.stringify({email: email, password: password})
+  }).then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+  .then(function(res){
+    var j = res.j || {};
+    if (!res.ok){
+      var msg = j.msg || j.message || j.error_description || "That did not work.";
+      if (/already registered/i.test(msg)) msg = "That email already has an account — tap Sign in instead.";
+      if (/invalid login/i.test(msg)) msg = "Email or password is incorrect. New here? Tap Create account.";
+      sbStatus(msg);
+      return;
+    }
+    var sess = j.access_token ? j : (j.session || null);
+    var user = j.user || (sess && sess.user) || null;
+    if (!sess || !sess.access_token){
+      sbStatus("Account created. Now tap Sign in with the same email and password.");
+      return;
+    }
+    sbSaveSession({access_token: sess.access_token, refresh_token: sess.refresh_token,
+                   email: (user && user.email) || email, user_id: user && user.id});
+    toast((isSignup ? "Account created — signed in as " : "Signed in as ") + email);
+    sbPullThenPush();
+  }).catch(function(){ sbStatus("Could not reach the sign-in service. Check your connection and try again."); });
 }
 function sbRefresh(){
   if (!sbSession || !sbSession.refresh_token) return Promise.resolve(false);
