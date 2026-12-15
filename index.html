@@ -92,6 +92,15 @@ a{color:var(--blue)}
 .stat.purple{background:linear-gradient(135deg,#9c27b0,#6a1b9a)}
 .bar{height:10px;border-radius:999px;background:#e8ebf1;overflow:hidden;display:flex;margin:5px 0 3px}
 .bar>div{height:100%}
+.hero-days{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.02em;margin:4px 0 0}
+.hero-sub{font-size:18px;font-weight:700;margin:2px 0 0}
+.hero-bar{height:14px;border-radius:999px;background:#e8ebf1;overflow:hidden;display:flex;margin:16px 0 8px}
+.hero-bar>div{height:100%;transition:width .3s ease}
+@media(prefers-reduced-motion:reduce){.hero-bar>div{transition:none}}
+.hero-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;font-weight:600;color:var(--dim)}
+.hero-legend .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.hero-legend .swatch.onhand{background:var(--blue)}
+.hero-legend .swatch.buy{background:var(--orange)}
 .nutrient{padding:10px 0;border-bottom:1px solid var(--line)}
 .nutrient:last-child{border-bottom:0}
 .food{border-bottom:1px solid var(--line);padding:13px 0}
@@ -1068,7 +1077,46 @@ function homeHTML(){
   var pantryValue=costSummary(state.items.filter(function(i){return i.status==="have";}));
   var freezerValue=costSummary(state.items.filter(function(i){return i.status==="freezer";}));
   var stats="";
-  if(state.people.length){
+  var dailyKcal=cov.daily.kcal;
+  var havePctBar=Math.min(100,Math.max(0,kcalRow.havePct));
+  var allPctBar=Math.min(100,Math.max(0,kcalRow.allPct));
+  var buyPctBar=Math.max(0,allPctBar-havePctBar);
+  var pantryDays=dailyKcal>0?Math.max(0,cov.have.kcal-cov.freezer.kcal)/dailyKcal:0;
+  var freezerDays=dailyKcal>0?cov.freezer.kcal/dailyKcal:0;
+  var hasFreezer=state.items.some(function(i){return i.status==="freezer";});
+  var progressBar='<div class="hero-bar" role="progressbar" aria-label="Calorie progress toward your '+
+    state.goalDays+'-day goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(allPctBar)+
+    '" aria-valuetext="On hand '+fmt(kcalRow.havePct)+'%, after buy list '+fmt(kcalRow.allPct)+
+    '% of the '+state.goalDays+'-day calorie goal">'+
+    '<div style="width:'+havePctBar+'%;background:var(--blue)"></div>'+
+    '<div style="width:'+buyPctBar+'%;background:var(--orange)"></div></div>'+
+    '<div class="hero-legend">'+
+    '<span><span class="swatch onhand"></span>On hand '+fmt(kcalRow.havePct)+'%</span>'+
+    '<span><span class="swatch buy"></span>After buy list '+fmt(kcalRow.allPct)+'%</span>'+
+    '<span>Goal '+state.goalDays+' days</span></div>';
+  var hero;
+  if(state.people.length&&dailyKcal>0){
+    hero='<p class="hero-days">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+' days</p>'+
+      '<p class="hero-sub">of food on hand</p>'+
+      '<p class="dim" style="margin:10px 0 0">For '+state.people.length+
+      (state.people.length===1?" person":" people")+' at '+fmt(dailyKcal)+' kcal/day'+
+      (hasFreezer?' — pantry '+fmt(pantryDays,pantryDays<10?1:0)+' days + freezer '+
+        fmt(freezerDays,freezerDays<10?1:0)+' days':"")+
+      '. With the buy list: <strong style="color:var(--ink)">'+
+      fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+' days</strong>.</p>'+
+      '<p style="margin:8px 0 0"><strong>'+fmt(kcalRow.haveAmt)+' kcal</strong> '+
+      '<span class="dim">on hand of</span> <strong>'+fmt(kcalRow.need)+' kcal</strong> '+
+      '<span class="dim">needed for your '+state.goalDays+'-day goal ('+fmt(kcalRow.havePct)+'%)</span>'+
+      (kcalRow.allAmt>kcalRow.haveAmt
+        ? '<br><strong>'+fmt(kcalRow.allAmt)+' kcal</strong> <span class="dim">with buy list ('+
+          fmt(kcalRow.allPct)+'%)</span>'
+        : "")+
+      (kcalRow.deficit>0
+        ? '<br><span class="dim">Still short</span> <strong>'+fmt(kcalRow.deficit)+
+          ' kcal</strong> <span class="dim">for the goal.</span>'
+        : '<br><strong style="color:var(--green)">Calorie goal met</strong> '+
+          '<span class="dim">with pantry, freezer, and buy list.</span>')+
+      '</p>'+progressBar;
     stats='<div class="stats">'+
       '<div class="stat blue"><div class="num">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+'</div><div class="lbl">days of calories on hand (pantry + freezer)</div></div>'+
       '<div class="stat teal"><div class="num">'+fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+'</div><div class="lbl">days with buy list (goal '+state.goalDays+")</div></div>"+
@@ -1078,11 +1126,17 @@ function homeHTML(){
       " (pantry "+fmtMoney(pantryValue.exact)+" + freezer "+fmtMoney(freezerValue.exact)+")"+
       (buyCost.whole>0?" · buy list ≈ "+fmtMoney(buyCost.whole/state.goalDays)+" per goal day":"")+
       ". Prices are average US retail planning estimates ("+E.PRICE_AS_OF+"), not live store quotes — tap Edit price anywhere to use your store's price.</p>";
+  }else{
+    hero='<p class="hero-days">0 days</p>'+
+      '<p class="hero-sub">of food on hand</p>'+
+      '<p class="dim" style="margin:10px 0 0">Add your household below and this bar will show your '+
+      'total calories on hand against the calories needed for your '+state.goalDays+'-day goal.</p>'+
+      progressBar;
   }
   return '<h1 class="largetitle">Emergency Food Calculator</h1>'+
     '<p class="subtitle">Build a stockpile that actually feeds your household — pantry, freezer, and dehydrated foods, balanced, budgeted, and rotated.</p>'+
+    '<div class="card"><h2>Your coverage</h2>'+hero+stats+"</div>"+
     installBannerHTML()+
-    (stats?'<div class="card"><h2>Your coverage</h2>'+stats+"</div>":"")+
     goalHTML()+householdHTML(cov)+gapsHTML(cov)+
     '<p class="footer">Nutrition values are typical estimates (USDA FoodData Central–style) per standard package. Always follow package dates and labels.</p>';
 }
