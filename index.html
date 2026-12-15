@@ -133,9 +133,40 @@ ul.tight li,ol.tight li{margin:5px 0}
 .person{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .suggest{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .suggest button{
-  min-height:40px;border:1.5px solid var(--teal);color:#00695c;background:#e6f4f1;
+  min-height:44px;border:1.5px solid var(--teal);color:#00695c;background:#e6f4f1;
   border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;text-align:left;
 }
+.suggest button[aria-expanded="true"]{background:#00695c;color:#fff}
+.suggest-adjuster{
+  margin-top:10px;border:1.5px solid #90caf9;background:#f0f7ff;
+  border-radius:14px;padding:14px;
+}
+.suggest-adjuster:focus{outline:2px solid var(--blue);outline-offset:2px}
+.suggest-adjuster .suggest-title{font-size:17px}
+.suggest-adjuster .qty button{width:52px;height:52px;font-size:24px}
+.suggest-adjuster .qty input{width:78px;min-height:52px;font-size:20px;font-weight:800}
+.suggest-adjuster .qty button:disabled{opacity:.4}
+.qty-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.qty-chips button{
+  min-height:44px;border:1.5px solid var(--blue);color:var(--blue);background:#fff;
+  border-radius:999px;padding:7px 14px;font-weight:700;font-size:14.5px;
+}
+.qty-chips button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.suggest-slider{margin-top:6px}
+.suggest-slider input[type="range"]{
+  width:100%;min-height:44px;border:0;padding:0;background:transparent;
+  accent-color:var(--blue);
+}
+.suggest-dest{margin-top:10px}
+.suggest-dest .seg button{min-height:48px}
+.suggest-preview{
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;margin-top:12px;font-size:14.5px;
+}
+.suggest-preview p{margin:3px 0}
+.suggest-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.suggest-actions .btn{min-height:52px;font-size:16.5px}
+.suggest-actions .btn:first-child{flex:1}
 .tabbar{
   position:fixed;left:0;right:0;bottom:0;z-index:50;
   background:rgba(255,255,255,.92);backdrop-filter:saturate(1.6) blur(14px);
@@ -584,6 +615,10 @@ var state = {
   notify: null, chatLog: [],
   importText: "", notice: ""
 };
+/* Transient quantity-adjuster state for a tapped suggestion. Deliberately
+   kept out of `state` so it is never exported or synced: nothing is added
+   to any list until the user confirms in the adjuster. */
+var pendingSuggestion = null;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -831,6 +866,241 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){t.innerHTML="";},3400);
 }
+/* ---------- suggestion quantity adjuster ----------
+   Tapping a recommended food (nutrition-gap foods, micronutrient
+   suggestions, balanced top-up rows, missing spices) opens this inline
+   panel instead of adding the full recommended quantity. The user can
+   step, type, tap a quick chip, or slide to any quantity — including
+   above the recommendation — pick a destination, and see a live
+   preview before anything is added. */
+function suggestionPreviewHTML(){
+  var p=pendingSuggestion;
+  if(!p) return "";
+  var food=foodByKey(p.foodKey);
+  if(!food) return "";
+  var qty=p.quantity;
+  if(!(qty>=1))
+    return '<p><strong>Enter a quantity of at least 1</strong> '+
+      '<span class="dim">('+esc(food.unitLabel)+") to preview and add.</span></p>";
+  var per=E.unitNutrition(food);
+  var price=priceForFood(food).price;
+  var kcal=per.kcal*qty;
+  var daily=dailyNeeds();
+  var days=daily.kcal>0?kcal/daily.kcal:0;
+  var lb=qty*food.gramsPerUnit/454;
+  var html='<p><strong>'+fmtQty(qty)+" × "+esc(food.unitLabel)+"</strong>"+
+    (price!=null?' · ≈<strong>'+fmtMoney(price*qty)+"</strong>"+
+      ' <span class="dim">('+fmtMoney(price)+" each)</span>"
+      :' · <span class="dim">no price set</span>')+
+    (lb>0?' · ≈'+fmt(lb,lb<10?1:0)+" lb":"")+"</p>";
+  var nutrientLine="";
+  if(p.nutrientKind==="macro"&&p.nutrientKey&&E.NUTRIENT_META[p.nutrientKey]){
+    var meta=E.NUTRIENT_META[p.nutrientKey];
+    var row=coverageRows().rows.find(function(r){return r.key===p.nutrientKey;});
+    var added=per[p.nutrientKey]*qty;
+    if(row&&row.need>0){
+      var pctAfter=(row.allAmt+added)/row.need*100;
+      nutrientLine='<p><strong>+'+fmt(added,meta.decimals)+" "+meta.unit+" "+esc(meta.label)+
+        "</strong> → <strong>"+fmt(pctAfter)+"% of your "+state.goalDays+"-day goal</strong>"+
+        ' <span class="dim">(now '+fmt(row.allPct)+"%)"+
+        (row.deficit>0
+          ? (added>=row.deficit?" · closes the remaining gap"
+             :" · covers "+fmt(Math.min(100,added/row.deficit*100))+"% of what's still short")
+          :"")+"</span></p>";
+    }
+  }else if(p.nutrientKind==="micro"&&p.nutrientKey&&E.MICRO_META[p.nutrientKey]){
+    var mmeta=E.MICRO_META[p.nutrientKey];
+    var mm=E.foodMicro(food);
+    var perPkg=(mm&&mm[p.nutrientKey]!=null)?mm[p.nutrientKey]*(food.gramsPerUnit/100):null;
+    if(perPkg!=null){
+      var mAdded=perPkg*qty;
+      var mTotal=microStats(state.items).totals[p.nutrientKey]||0;
+      var mNeed=(dailyMicro()[p.nutrientKey]||0)*state.goalDays;
+      var mDeficit=Math.max(0,mNeed-mTotal);
+      if(mNeed>0){
+        nutrientLine='<p><strong>+'+fmt(mAdded,mmeta.decimals)+" "+mmeta.unit+" "+esc(mmeta.label)+
+          "</strong> → <strong>"+fmt((mTotal+mAdded)/mNeed*100)+"% of your "+state.goalDays+
+          "-day goal</strong>"+
+          ' <span class="dim">(now '+fmt(mTotal/mNeed*100)+"%)"+
+          (mDeficit>0
+            ? (mAdded>=mDeficit?" · closes the remaining gap"
+               :" · covers "+fmt(Math.min(100,mAdded/mDeficit*100))+"% of what's still short")
+            :"")+"</span></p>";
+      }
+    }else{
+      nutrientLine='<p class="dim">No '+esc(mmeta.label)+" estimate for this food, so that gap can't be previewed.</p>";
+    }
+  }
+  if(kcal>0&&p.nutrientKey!=="kcal"){
+    html+='<p><strong>+'+fmt(kcal)+' kcal</strong>'+
+      (days>0?' <span class="dim">≈ '+fmt(days,days<10?1:0)+
+        " day"+(days>=1.05||days<0.95?"s":"")+" of household calories</span>":"")+"</p>";
+  }else if(kcal>0&&days>0){
+    html+='<p class="dim">≈ '+fmt(days,days<10?1:0)+" day"+(days>=1.05||days<0.95?"s":"")+
+      " of household calories</p>";
+  }
+  if(nutrientLine){
+    html+=nutrientLine;
+  }else if(state.people.length){
+    var helps=coverageRows().rows.filter(function(r){
+      return r.allPct<100&&r.need>0&&per[r.key]>0;
+    }).map(function(r){
+      var add=per[r.key]*qty;
+      return {label:E.NUTRIENT_META[r.key].label,pts:add/r.need*100,
+        pct:(r.allAmt+add)/r.need*100};
+    }).sort(function(a,b){return b.pts-a.pts;}).slice(0,2);
+    if(helps.length){
+      html+='<p>Helps most: '+helps.map(function(h){
+        return "<strong>"+esc(h.label)+" → "+fmt(h.pct)+"%</strong>"+
+          ' <span class="dim">(+' + fmt(h.pts,h.pts<1?1:0) + ' pts)</span>';
+      }).join(" · ")+"</p>";
+    }
+  }
+  var existing=state.items.filter(function(i){
+    return i.foodKey===food.key&&i.status===p.destination&&i.unitLabel===food.unitLabel;
+  }).reduce(function(s,i){return s+i.quantity;},0);
+  if(existing>0){
+    html+='<p class="dim">Already in your '+destName(p.destination)+": "+fmtQty(existing)+
+      " × "+esc(food.unitLabel)+" — this makes "+fmtQty(existing+qty)+".</p>";
+  }
+  if(qty<p.recommended){
+    html+='<p class="dim">That is '+fmt(qty/p.recommended*100)+"% of the recommended "+
+      fmtQty(p.recommended)+" — add more later any time.</p>";
+  }else if(qty>p.recommended){
+    html+='<p class="dim">That is '+fmtQty(qty-p.recommended)+" more than the recommended "+
+      fmtQty(p.recommended)+".</p>";
+  }
+  if(isFrozenFood(food)&&p.destination==="have"){
+    html+='<p style="color:var(--amber)"><strong>Frozen item:</strong> pantry counts it as on hand — freezer is usually right until you thaw it.</p>';
+  }
+  return html;
+}
+function suggestionAdjusterHTML(context){
+  var p=pendingSuggestion;
+  if(!p||p.context!==context) return "";
+  var food=foodByKey(p.foodKey);
+  if(!food) return "";
+  var rec=p.recommended, qty=p.quantity;
+  var half=Math.max(1,Math.ceil(rec/2));
+  var chipDefs=[["Just 1",1],["Half · "+fmtQty(half),half],
+    ["Recommended · "+fmtQty(rec),rec]];
+  var seen={}, chips=[];
+  chipDefs.forEach(function(c){
+    if(!seen[c[1]]){seen[c[1]]=true;chips.push(c);}
+  });
+  var sliderMax=Math.max(10,Math.ceil(rec*2),Math.ceil(qty||0));
+  var dests=[["buy","Buy list"],["have","Pantry"],["freezer","Freezer"]];
+  return '<div class="suggest-adjuster" data-suggest-adjuster tabindex="-1" role="group"'+
+    ' aria-label="Choose quantity of '+esc(food.name)+'">'+
+    '<div class="spread"><strong class="suggest-title">How many '+esc(food.unitLabel)+'?</strong>'+
+    '<span class="chip" style="'+chipStyle("#0a6cff")+'">Recommended '+fmtQty(rec)+"</span></div>"+
+    '<p class="dim small" style="margin:4px 0 10px"><strong style="color:var(--ink)">'+
+    esc(food.name)+"</strong> — nothing is added until you tap Add below."+
+    (p.nutrientLabel
+      ? " The recommended "+fmtQty(rec)+" would close the "+esc(p.nutrientLabel)+
+        " gap on its own; take fewer if you like."
+      : "")+"</p>"+
+    '<div class="row"><span class="qty">'+
+    '<button type="button" data-action="suggest-step" data-d="-1"'+
+      (qty<=1?" disabled":"")+' aria-label="Decrease quantity of '+esc(food.name)+'">−</button>'+
+    '<input data-suggest-qty inputmode="decimal" type="number" min="1" step="1" value="'+
+      (isFinite(qty)?qty:"")+'" aria-label="Quantity of '+esc(food.name)+' in '+esc(food.unitLabel)+'">'+
+    '<button type="button" data-action="suggest-step" data-d="1"'+
+      ' aria-label="Increase quantity of '+esc(food.name)+'">+</button></span>'+
+    '<span class="dim">× '+esc(food.unitLabel)+"</span></div>"+
+    '<div class="qty-chips" role="group" aria-label="Quick quantities">'+
+    chips.map(function(c){
+      return '<button type="button" data-action="suggest-chip" data-qty="'+c[1]+
+        '" aria-pressed="'+(qty===c[1])+'">'+esc(c[0])+"</button>";
+    }).join("")+"</div>"+
+    (rec>=8
+      ? '<div class="suggest-slider"><label class="field">Slide to adjust'+
+        '<input type="range" data-suggest-slider min="1" max="'+sliderMax+'" step="1" value="'+
+        Math.max(1,Math.min(sliderMax,Math.round(qty||1)))+
+        '" aria-label="Quantity slider for '+esc(food.name)+'"></label></div>'
+      : "")+
+    '<div class="suggest-dest"><span class="field" style="margin-bottom:4px">Add to</span>'+
+    '<div class="seg" role="group" aria-label="Destination">'+
+    dests.map(function(d){
+      return '<button type="button" data-action="suggest-dest" data-status="'+d[0]+
+        '" aria-pressed="'+(p.destination===d[0])+'">'+d[1]+"</button>";
+    }).join("")+"</div></div>"+
+    '<div class="suggest-preview" data-suggest-preview aria-live="polite">'+
+    suggestionPreviewHTML()+"</div>"+
+    '<div class="suggest-actions">'+
+    '<button type="button" class="btn orange" data-action="suggest-confirm" data-suggest-confirm'+
+      (qty>=1?"":" disabled")+">Add "+fmtQty(Math.max(0,qty||0))+" to "+destName(p.destination)+"</button>"+
+    '<button type="button" class="btn secondary" data-action="suggest-cancel">Cancel</button>'+
+    "</div></div>";
+}
+function suggestionAdjusterForPrefix(prefix){
+  var p=pendingSuggestion;
+  if(!p||p.context.indexOf(prefix)!==0) return "";
+  return suggestionAdjusterHTML(p.context);
+}
+/* Sync the open adjuster's controls + live preview without a full
+   re-render, so typing and slider drags keep focus. `except` is the
+   control the user is actively using and is left untouched. */
+function refreshSuggestionAdjuster(except){
+  var p=pendingSuggestion;
+  var panel=document.querySelector("[data-suggest-adjuster]");
+  if(!p||!panel) return;
+  var qty=p.quantity;
+  var input=panel.querySelector("[data-suggest-qty]");
+  if(input&&except!==input) input.value=isFinite(qty)?String(qty):"";
+  var slider=panel.querySelector("[data-suggest-slider]");
+  if(slider){
+    if(qty>Number(slider.max)) slider.max=String(Math.ceil(qty));
+    if(except!==slider)
+      slider.value=String(Math.max(1,Math.min(Number(slider.max),Math.round(qty||1))));
+  }
+  panel.querySelectorAll("[data-action='suggest-chip']").forEach(function(b){
+    b.setAttribute("aria-pressed",String(qty===Number(b.getAttribute("data-qty"))));
+  });
+  panel.querySelectorAll("[data-action='suggest-dest']").forEach(function(b){
+    b.setAttribute("aria-pressed",String(p.destination===b.getAttribute("data-status")));
+  });
+  var minus=panel.querySelector("[data-action='suggest-step'][data-d='-1']");
+  if(minus) minus.disabled=!(qty>1);
+  var preview=panel.querySelector("[data-suggest-preview]");
+  if(preview) preview.innerHTML=suggestionPreviewHTML();
+  var confirm=panel.querySelector("[data-suggest-confirm]");
+  if(confirm){
+    confirm.disabled=!(qty>=1);
+    confirm.textContent="Add "+fmtQty(Math.max(0,qty||0))+" to "+destName(p.destination);
+  }
+}
+function setSuggestionQty(qty,except){
+  if(!pendingSuggestion) return;
+  pendingSuggestion.quantity=isFinite(qty)
+    ? Math.min(9999,Math.round(qty*100)/100) : NaN;
+  refreshSuggestionAdjuster(except);
+}
+function openSuggestion(btn){
+  var food=foodByKey(btn.getAttribute("data-key"));
+  if(!food) return;
+  var rec=Math.max(1,Number(btn.getAttribute("data-qty"))||1);
+  var context=btn.getAttribute("data-context")||("suggest:"+food.key);
+  if(pendingSuggestion&&pendingSuggestion.context===context){
+    pendingSuggestion=null; /* tapping the same suggestion again closes it */
+    render(true);
+    return;
+  }
+  pendingSuggestion={
+    foodKey:food.key, recommended:rec, quantity:rec,
+    destination:"buy", context:context,
+    source:btn.getAttribute("data-source")||"gap",
+    nutrientKey:btn.getAttribute("data-nutrient")||null,
+    nutrientKind:btn.getAttribute("data-kind")||null,
+    nutrientLabel:btn.getAttribute("data-nutrient-label")||null
+  };
+  render(true);
+  var panel=document.querySelector("[data-suggest-adjuster]");
+  if(panel){
+    panel.scrollIntoView({block:"nearest"});
+    panel.focus({preventScroll:true});
+  }
+}
 function isStandalone(){
   return window.navigator.standalone===true ||
     (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
@@ -1034,10 +1304,15 @@ function microRowHTML(key,stats,dm){
       var mm=E.foodMicro(food); var per=(mm?mm[key]||0:0)*(food.gramsPerUnit/100);
       var qty=Math.max(1,Math.ceil(deficit/per));
       var price=priceForFood(food).price;
-      return '<button type="button" data-action="add-suggestion" data-key="'+esc(food.key)+'" data-qty="'+qty+
-        '" aria-label="Add '+qty+" "+esc(food.unitLabel)+" of "+esc(food.name)+" to buy list for "+meta.label+'">+ '+
+      var context="micro:"+key+":"+food.key;
+      return '<button type="button" data-action="open-suggestion" data-key="'+esc(food.key)+
+        '" data-qty="'+qty+'" data-context="'+esc(context)+'" data-source="micro"'+
+        ' data-nutrient="'+esc(key)+'" data-kind="micro" data-nutrient-label="'+esc(meta.label)+
+        '" aria-expanded="'+(pendingSuggestion&&pendingSuggestion.context===context)+
+        '" aria-label="Choose quantity of '+esc(food.name)+", recommended "+qty+" "+
+        esc(food.unitLabel)+", for the "+meta.label+' gap">+ '+
         fmtQty(qty)+" × "+esc(food.name)+(isFrozenFood(food)?" (frozen → freezer)":"")+(price!=null?" · ≈"+fmtMoney(price*qty):"")+"</button>";
-    }).join("")+"</div>":"")+"</div>";
+    }).join("")+"</div>"+suggestionAdjusterForPrefix("micro:"+key+":"):"")+"</div>";
 }
 function gapsHTML(cov){
   if(!state.people.length){
@@ -1108,15 +1383,22 @@ function gapsHTML(cov){
             var per=E.unitNutrition(food)[c.key];
             var qty=Math.max(1,Math.ceil(c.deficit/per));
             var price=priceForFood(food).price;
-            return '<button type="button" data-action="add-suggestion" data-key="'+esc(food.key)+'" data-qty="'+qty+
-              '">+ '+fmtQty(qty)+" × "+esc(food.name)+" ("+esc(food.unitLabel)+")"+
+            var context="gap:"+c.key+":"+food.key;
+            return '<button type="button" data-action="open-suggestion" data-key="'+esc(food.key)+
+              '" data-qty="'+qty+'" data-context="'+esc(context)+'" data-source="gap"'+
+              ' data-nutrient="'+esc(c.key)+'" data-kind="macro" data-nutrient-label="'+
+              esc(E.NUTRIENT_META[c.key].label)+
+              '" aria-expanded="'+(pendingSuggestion&&pendingSuggestion.context===context)+
+              '" aria-label="Choose quantity of '+esc(food.name)+", recommended "+qty+" "+
+              esc(food.unitLabel)+", for the "+E.NUTRIENT_META[c.key].label+' gap">+ '+
+              fmtQty(qty)+" × "+esc(food.name)+" ("+esc(food.unitLabel)+")"+
               (isFrozenFood(food)?" · frozen → freezer":"")+
               (price!=null?" · ≈"+fmtMoney(price*qty):"")+"</button>";
-          }).join("")+"</div></div>";
+          }).join("")+"</div>"+suggestionAdjusterForPrefix("gap:"+c.key+":")+"</div>";
       }).join("")+
       '<button type="button" class="btn secondary" style="width:100%;margin-top:12px" data-action="toggle-more-gaps" aria-expanded="'+state.showMoreGaps+'">'+
       (state.showMoreGaps?"Show fewer items":"More items — all gaps, more foods each")+"</button>"+
-      '<p class="dim small">Each button alone would close that one gap — you don\'t need them all. Costs use average package prices ('+
+      '<p class="dim small">Tap a food to choose how many packages to add — the number shown is the amount that would close that one gap by itself, and you can take fewer (or more). You don\'t need them all. Costs use average package prices ('+
       E.PRICE_AS_OF+") or your saved prices.</p>";
   }
   /* Balanced top-up */
@@ -1134,14 +1416,23 @@ function gapsHTML(cov){
       if(price!=null) cost+=price*r.quantity;
       kcal+=E.unitNutrition(r.food).kcal*r.quantity;
       lb+=r.quantity*r.food.gramsPerUnit/454;
+      var context="topup:"+r.food.key;
       return '<div class="kv"><span>'+esc(r.food.name)+' <span class="dim small">('+shelfLabel(r.food.shelfYears)+")</span></span>"+
         "<span><strong>"+fmtQty(r.quantity)+" × "+esc(r.food.unitLabel)+"</strong>"+
-        (price!=null?' <span class="dim">@ ≈'+fmtMoney(price)+" = </span>"+fmtMoney(price*r.quantity):"")+"</span></div>";
+        (price!=null?' <span class="dim">@ ≈'+fmtMoney(price)+" = </span>"+fmtMoney(price*r.quantity):"")+"</span></div>"+
+        '<div class="row" style="justify-content:flex-end;margin:2px 0 6px">'+
+        '<button type="button" class="btn secondary small-btn" data-action="open-suggestion" data-key="'+
+        esc(r.food.key)+'" data-qty="'+r.quantity+'" data-context="'+esc(context)+
+        '" data-source="topup" aria-expanded="'+
+        (pendingSuggestion&&pendingSuggestion.context===context)+
+        '" aria-label="Adjust quantity of '+esc(r.food.name)+", recommended "+r.quantity+" "+
+        esc(r.food.unitLabel)+'">Adjust quantity…</button></div>'+
+        suggestionAdjusterHTML(context);
     }).join("");
     html+='<p><strong>Estimated cost ≈'+fmtMoney(cost)+"</strong>"+
       (kcal>0?' <span class="dim">· '+fmtMoney(cost/(kcal/1000))+" per 1,000 kcal"+
         (cov.daily.kcal>0?" · "+fmtMoney(cost/(kcal/cov.daily.kcal))+" per day of food added":"")+"</span>":"")+"</p>"+
-      '<p class="dim small">Total added weight ≈ '+fmt(lb)+" lb. Edit quantities afterward in the buy list.</p>"+
+      '<p class="dim small">Total added weight ≈ '+fmt(lb)+" lb. Tap Adjust quantity on any row to add just part of it now (it leaves this list), or add everything at once below. Quantities can also be edited afterward in the buy list.</p>"+
       '<div class="row"><button type="button" class="btn purple" data-action="add-topup">Add all to buy list</button>'+
       '<button type="button" class="btn secondary" data-action="discard-topup">Discard</button></div>';
   }
@@ -1692,12 +1983,17 @@ function mealsHTML(){
     '<p class="dim small">The core spice shelf these meals draw from. Small jars, big difference over weeks of stored food.</p>'+
     spiceRows.map(function(s){
       var price=priceForFood(s.food).price;
+      var context="spice:"+s.food.key;
       return '<div class="kv"><span>'+esc(s.food.name)+' <span class="dim small">('+esc(s.food.unitLabel)+
         (price!=null?", ≈"+fmtMoney(price):"")+")</span></span><span>"+
         (s.status==="pantry"?'<span class="chip" style="'+chipStyle("#1e8e3e")+'">in stock</span>'
           :s.status==="buy"?'<span class="chip" style="'+chipStyle("#ef6c00")+'">on buy list</span>'
-          :'<button type="button" class="btn secondary small-btn" data-action="add-suggestion" data-key="'+
-            esc(s.food.key)+'" data-qty="1">Add to buy list</button>')+"</span></div>";
+          :'<button type="button" class="btn secondary small-btn" data-action="open-suggestion" data-key="'+
+            esc(s.food.key)+'" data-qty="1" data-context="'+esc(context)+
+            '" data-source="spice" aria-expanded="'+
+            (pendingSuggestion&&pendingSuggestion.context===context)+
+            '" aria-label="Choose quantity of '+esc(s.food.name)+' to add">Add…</button>')+
+        "</span></div>"+suggestionAdjusterHTML(context);
     }).join("")+
     (missing.length?'<button type="button" class="btn" style="margin-top:12px" data-action="add-missing-spices">Add all '+missing.length+" missing spices to buy list</button>":"")+
     "</div>";
@@ -3355,6 +3651,7 @@ function importObject(obj){
   state.chatLog=Array.isArray(obj.chatLog)?obj.chatLog.slice(-30):[];
   state.showHouseholdPeople=(typeof obj.showHouseholdPeople==="boolean")
     ? obj.showHouseholdPeople : state.people.length===0;
+  pendingSuggestion=null;
   state.topUp=null;
   var maxId=0;
   state.people.concat(state.items).concat(state.customFoods).forEach(function(r){
@@ -3383,8 +3680,10 @@ document.addEventListener("click",function(ev){
   if(!btn) return;
   var action=btn.getAttribute("data-action");
   if(action==="tab"){
+    pendingSuggestion=null;
     state.tab=btn.getAttribute("data-tab"); render(); window.scrollTo(0,0);
   }else if(action==="more-section"){
+    pendingSuggestion=null;
     state.moreSection=btn.getAttribute("data-section"); render(true);
   }else if(action==="open-scan"){
     openScanner(btn.getAttribute("data-dest")||"have");
@@ -3426,34 +3725,70 @@ document.addEventListener("click",function(ev){
   }else if(action==="dismiss-install"){
     state.installDismissed=true; render(true);
   }else if(action==="goal"){
+    pendingSuggestion=null;
     state.goalDays=Number(btn.getAttribute("data-days")); state.topUp=null; render(true);
   }else if(action==="add-person"){
+    pendingSuggestion=null;
     state.people.push({id:uid++,label:"",age:35,sex:"female",activity:"moderate",kcalOverride:null});
     state.showHouseholdPeople=true;
     render(true);
   }else if(action==="remove-person"){
+    pendingSuggestion=null;
     var pid=Number(btn.getAttribute("data-id"));
     state.people=state.people.filter(function(p){return p.id!==pid;});
     state.topUp=null; render(true);
   }else if(action==="toggle-more-gaps"){
+    pendingSuggestion=null;
     state.showMoreGaps=!state.showMoreGaps; render(true);
   }else if(action==="toggle-secondary"){
+    pendingSuggestion=null;
     state.showSecondary=!state.showSecondary; render(true);
   }else if(action==="gen-topup"){
+    pendingSuggestion=null;
     var cov=coverageRows();
     state.topUp=buildTopUp(cov.daily,state.goalDays,cov.all); render(true);
   }else if(action==="discard-topup"){
+    pendingSuggestion=null;
     state.topUp=null; render(true);
   }else if(action==="add-topup"){
+    pendingSuggestion=null;
     (state.topUp||[]).forEach(function(r){addItem(r.food,r.quantity,"buy");});
     state.topUp=null; toast("Top-up added to your buy list."); render(true);
-  }else if(action==="add-suggestion"){
-    var food=foodByKey(btn.getAttribute("data-key"));
-    var qty=Number(btn.getAttribute("data-qty"))||1;
-    if(food){addItem(food,qty,"buy");
-      toast("Added "+fmtQty(qty)+" × "+food.name+" to the buy list."+
-        (isFrozenFood(food)?" Move it to the freezer when bought.":""));}
-    render(true);
+  }else if(action==="open-suggestion"){
+    openSuggestion(btn);
+  }else if(action==="suggest-step"){
+    if(pendingSuggestion){
+      var cur=isFinite(pendingSuggestion.quantity)?pendingSuggestion.quantity:1;
+      setSuggestionQty(Math.max(1,cur+Number(btn.getAttribute("data-d"))));
+    }
+  }else if(action==="suggest-chip"){
+    setSuggestionQty(Math.max(1,Number(btn.getAttribute("data-qty"))||1));
+  }else if(action==="suggest-dest"){
+    if(pendingSuggestion){
+      pendingSuggestion.destination=btn.getAttribute("data-status")||"buy";
+      refreshSuggestionAdjuster();
+    }
+  }else if(action==="suggest-cancel"){
+    var cancelContext=pendingSuggestion?pendingSuggestion.context:null;
+    pendingSuggestion=null; render(true);
+    if(cancelContext){
+      var back=document.querySelector('[data-context="'+cancelContext+'"]');
+      if(back) back.focus({preventScroll:true});
+    }
+  }else if(action==="suggest-confirm"){
+    var p=pendingSuggestion;
+    if(p&&p.quantity>=1){
+      var food=foodByKey(p.foodKey);
+      if(food){
+        addItem(food,p.quantity,p.destination);
+        if(p.source==="topup"&&state.topUp){
+          state.topUp=state.topUp.filter(function(r){return r.food.key!==food.key;});
+        }
+        toast("Added "+fmtQty(p.quantity)+" × "+food.name+" to the "+destName(p.destination)+"."+
+          (isFrozenFood(food)&&p.destination==="buy"?" Move it to the freezer when bought.":""));
+      }
+      pendingSuggestion=null; render(true);
+    }
   }else if(action==="category"){
     state.category=btn.getAttribute("data-cat"); state.showCount=40; render(true);
   }else if(action==="goto-category"){
@@ -3571,6 +3906,7 @@ document.addEventListener("click",function(ev){
     if(btn.getAttribute("data-armed")==="1"){
       state.people=[];state.items=[];state.customFoods=[];state.priceOverrides={};
       state.checks={};state.topUp=null;state.goalDays=30;state.freezerCuFt=null;
+      pendingSuggestion=null;
       state.notify=defaultNotify();state.showHouseholdPeople=true;state.customFoodPrefill=null;
       state.chatLog=[];
       toast("Cleared. Starting empty."); render(); window.scrollTo(0,0);
@@ -3584,7 +3920,10 @@ document.addEventListener("click",function(ev){
 });
 document.addEventListener("change",function(ev){
   var t=ev.target;
-  if(t.hasAttribute("data-notify-field")){
+  if(t.hasAttribute("data-suggest-qty")){
+    var sq=Number(t.value);
+    setSuggestionQty(isFinite(sq)&&sq>=1?sq:1);
+  }else if(t.hasAttribute("data-notify-field")){
     var nfield=t.getAttribute("data-notify-field"), nset2=notifySettings();
     if(t.type==="checkbox") nset2[nfield]=t.checked;
     else{
@@ -3604,6 +3943,7 @@ document.addEventListener("change",function(ev){
     if(field==="age") p.age=Math.max(1,Math.min(110,Number(t.value)||35));
     else if(field==="kcalOverride") p.kcalOverride=t.value===""?null:Math.max(0,Number(t.value)||0);
     else p[field]=t.value;
+    pendingSuggestion=null;
     state.topUp=null; render(true);
   }else if(t.hasAttribute("data-item-qty")){
     var item=state.items.find(function(i){return i.id===Number(t.getAttribute("data-item-qty"));});
@@ -3635,7 +3975,11 @@ document.addEventListener("change",function(ev){
 var searchTimer=null;
 document.addEventListener("input",function(ev){
   var t=ev.target;
-  if(t.hasAttribute("data-search")){
+  if(t.hasAttribute("data-suggest-qty")){
+    setSuggestionQty(t.value===""?NaN:Number(t.value),t);
+  }else if(t.hasAttribute("data-suggest-slider")){
+    setSuggestionQty(Number(t.value),t);
+  }else if(t.hasAttribute("data-search")){
     state.search=t.value; state.showCount=40;
     clearTimeout(searchTimer);
     searchTimer=setTimeout(function(){
@@ -3655,6 +3999,19 @@ document.addEventListener("input",function(ev){
   }else{
     var form=t.closest("[data-size-form]");
     if(form) updateSizePreview(form);
+  }
+});
+document.addEventListener("keydown",function(ev){
+  var t=ev.target;
+  if(!pendingSuggestion||!t.closest||!t.closest("[data-suggest-adjuster]")) return;
+  if(ev.key==="Escape"){
+    ev.preventDefault();
+    var cancel=document.querySelector("[data-action='suggest-cancel']");
+    if(cancel) cancel.click();
+  }else if(ev.key==="Enter"&&t.hasAttribute("data-suggest-qty")){
+    ev.preventDefault();
+    var confirm=document.querySelector("[data-suggest-confirm]");
+    if(confirm&&!confirm.disabled) confirm.click();
   }
 });
 function updateSizePreview(form){
@@ -3710,6 +4067,7 @@ document.addEventListener("submit",function(ev){
   }else if(form.hasAttribute("data-custom-goal")){
     ev.preventDefault();
     var days=Math.max(1,Math.min(3650,Number(form.elements.days.value)||30));
+    pendingSuggestion=null;
     state.goalDays=days; state.customGoal=String(days); state.topUp=null; render(true);
   }else if(form.hasAttribute("data-price-form")){
     ev.preventDefault();
