@@ -1,7 +1,7 @@
 {
-  "name": "Emergency Food Calculator",
-  "short_name": "Food Calc",
-  "description": "Plan a long-shelf-life food stockpile: household needs, nutrition gaps, pantry, buy list, meals, and preservation.",
+  "name": "DaysReady",
+  "short_name": "DaysReady",
+  "description": "How many days is your household covered? Free emergency food & water calculator: household needs, nutrition gaps, pantry, freezer, water, buy list, binder.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

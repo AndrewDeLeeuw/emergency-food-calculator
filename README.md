@@ -1,4 +1,6 @@
-# Emergency Food Calculator
+# DaysReady
+
+**How many days is your household covered?** Free emergency food & water calculator.
 
 A phone-first web app for planning a long-shelf-life food stockpile:
 household calorie/nutrient needs by age, sex, and activity; a 418-product
