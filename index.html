@@ -204,6 +204,16 @@ label.check.notify-check input:checked + span{color:inherit;text-decoration:none
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
 .kv:last-child{border-bottom:0}
 .footer{color:var(--dim);font-size:13px;text-align:center;padding:6px 10px 0}
+button.linklike{background:none;border:0;color:var(--blue);font-weight:700;
+  padding:6px 4px;min-height:36px;text-decoration:underline;text-underline-offset:2px}
+.checklist-legal{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.legal{font-size:15.5px;line-height:1.55;scroll-margin-top:14px}
+.legal h2{font-size:22px}
+.legal h3{margin:20px 0 4px}
+.legal p{margin:8px 0}
+.legal .legal-lead{font-size:17px;font-weight:700}
+.legal-safety{border:2px solid #f2c879;background:#fffaf0}
+.legal-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .scan-btn svg{width:26px;height:26px;flex:none}
 .scan-overlay{
   position:fixed;inset:0;z-index:80;background:rgba(20,33,61,.55);
@@ -346,6 +356,19 @@ var SUPPLIES = E.SUPPLIES_CATEGORY;
    the buttons still render and fall back gracefully. */
 var STRIPE_TIP_URL = "https://buy.stripe.com/REPLACE_ME";
 var FEEDBACK_EMAIL = "feedback@REPLACE_ME.example";
+/* ---- Legal identity (edit these two lines when ready) ----
+   Replace LEGAL_ENTITY_NAME with the legal entity that operates
+   DaysReady (for example an LLC name) and LEGAL_CONTACT_EMAIL with
+   a monitored inbox. Until the email is filled in, the Legal page
+   shows a clear placeholder instead of a fake address. */
+var LEGAL_ENTITY_NAME = "DaysReady";
+var LEGAL_CONTACT_EMAIL = "legal@REPLACE_ME.example";
+var LEGAL_EFFECTIVE_DATE = "December 15, 2026";
+function legalContactHTML(){
+  return LEGAL_CONTACT_EMAIL.indexOf("REPLACE_ME")===-1
+    ? '<a href="mailto:'+esc(LEGAL_CONTACT_EMAIL)+'">'+esc(LEGAL_CONTACT_EMAIL)+'</a>'
+    : '[contact email to be added]';
+}
 var SHARE_URL = "https://andrewdeleeuw.github.io/emergency-food-calculator/";
 var SHARE_TEXT = "DaysReady — How many days is your household covered? Free emergency food & water calculator: " +
   "plan pantry, freezer, and water storage for your household, find nutrition gaps, and print an emergency binder. No sign-up needed to use it:";
@@ -387,7 +410,14 @@ function supportHTML(){
     '<p class="dim" style="margin-top:0">Preparedness spreads person to person. Send DaysReady (free) '+
     'to family, neighbors, or your community group — it opens in any phone browser, no install or sign-up needed to use it.</p>'+
     '<div class="row"><button type="button" class="btn teal" data-action="share-tool">Share DaysReady</button>'+
-    '<button type="button" class="btn secondary" data-action="copy-share">Copy share text + link</button></div></div>';
+    '<button type="button" class="btn secondary" data-action="copy-share">Copy share text + link</button></div></div>'+
+    '<div class="card"><h2>Legal &amp; safety</h2>'+
+    '<p class="dim" style="margin-top:0">DaysReady gives planning estimates only — not medical, '+
+    'nutrition, or emergency advice. Please read the safety disclaimer, terms, and privacy policy.</p>'+
+    '<div class="row"><button type="button" class="btn secondary" data-action="goto-legal" data-target="legal-safety">Safety disclaimer</button>'+
+    '<button type="button" class="btn secondary" data-action="goto-legal" data-target="legal-terms">Terms of Use</button>'+
+    '<button type="button" class="btn secondary" data-action="goto-legal" data-target="legal-privacy">Privacy Policy</button></div>'+
+    '<p class="dim small">Effective '+LEGAL_EFFECTIVE_DATE+' · also under More &gt; Legal.</p></div>';
 }
 function feedbackText(form){
   var type=form?form.elements["fb-type"].value:"Other";
@@ -396,6 +426,214 @@ function feedbackText(form){
   return {type:type,message:message,email:email,
     subject:"DaysReady — "+type,
     body:message+(email?"\n\nReply to: "+email:"")+"\n\n— sent from the DaysReady feedback form"};
+}
+
+/* ---------- LEGAL: safety disclaimer / terms / privacy ----------
+   Plain-language legal pages for a free planning tool with optional
+   accounts and voluntary Stripe tips. Operator identity comes from
+   LEGAL_ENTITY_NAME / LEGAL_CONTACT_EMAIL above. */
+function legalHTML(){
+  var entity=esc(LEGAL_ENTITY_NAME), contact=legalContactHTML();
+  return '<div class="card legal"><h2>Legal</h2>'+
+    '<p class="dim" style="margin-top:0">Effective '+LEGAL_EFFECTIVE_DATE+
+    ' · Operated by '+entity+' (“DaysReady,” “we,” “us”).</p>'+
+    '<p>Three short documents govern your use of DaysReady. The safety disclaimer comes first '+
+    'because it matters most: DaysReady helps you <em>plan</em> — it cannot keep your household '+
+    'safe by itself, and it is not a substitute for official guidance or professional advice.</p>'+
+    '<div class="legal-jump">'+
+    '<button type="button" class="btn secondary" data-action="legal-jump" data-target="legal-safety">Safety disclaimer</button>'+
+    '<button type="button" class="btn secondary" data-action="legal-jump" data-target="legal-terms">Terms of Use</button>'+
+    '<button type="button" class="btn secondary" data-action="legal-jump" data-target="legal-privacy">Privacy Policy</button>'+
+    '</div></div>'+
+
+    /* ----- 1. Safety disclaimer ----- */
+    '<div class="card legal legal-safety" id="legal-safety"><h2>Safety disclaimer — please read</h2>'+
+    '<p class="legal-lead">DaysReady provides planning estimates only. It is not medical, '+
+    'nutrition, or emergency advice, and it does not guarantee that your household will have '+
+    'enough food or water, or that any food or water is safe.</p>'+
+    '<p><strong>In an emergency, call 911</strong> (or your local emergency number) and follow '+
+    'instructions from local authorities. If official guidance ever conflicts with anything in '+
+    'this app, follow the official guidance.</p>'+
+    '<ul class="tight">'+
+    '<li><strong>Estimates, not promises.</strong> “Days covered,” nutrition gaps, shelf-life '+
+    'figures, water calculations, and prices are estimates based on typical values and on what '+
+    'you entered. Actual needs vary with age, body size, activity, heat, illness, pregnancy, '+
+    'medication, and how much is spoiled, shared, or wasted. Plan a margin beyond the estimate.</li>'+
+    '<li><strong>Verify labels and dates.</strong> Always check the package label, expiry / '+
+    'best-by dates, allergens, and storage instructions for the actual product you have. '+
+    'Inspect stored food and water before use; when in doubt, throw it out — do not taste '+
+    'food to check whether it is spoiled.</li>'+
+    '<li><strong>Food and water safety.</strong> Follow current official guidance from the '+
+    'USDA, the National Center for Home Food Preservation (NCHFP), your state or local health '+
+    'department, and local emergency authorities for storage temperatures, power-outage food '+
+    'safety, water storage, and water treatment. Purification products have limits — follow '+
+    'the manufacturer’s instructions and official guidance for your water source.</li>'+
+    '<li><strong>Canning and preservation.</strong> Can only with tested recipes and processes '+
+    'from the USDA / NCHFP or your local extension service. Never improvise canning times, '+
+    'pressures, or acidity, and never use a recipe from this app or anywhere else that is not '+
+    'a tested process for the food, jar size, and your altitude.</li>'+
+    '<li><strong>Supplements.</strong> Supplement suggestions are general planning information, '+
+    'not a recommendation for any person. Supplements can be harmful above upper limits and '+
+    'can interact with medication. Take extra care with children, pregnancy and breastfeeding, '+
+    'medical conditions, and prescription drugs — ask a clinician or pharmacist first, keep '+
+    'supplements (especially iron) out of children’s reach, and never let supplements replace food or medical care.</li>'+
+    '<li><strong>Special needs.</strong> If anyone in your household has allergies, a medical '+
+    'diet, diabetes, kidney disease, or other health conditions, plan with their clinician — '+
+    'DaysReady does not account for individual medical needs.</li>'+
+    '<li><strong>You are responsible for your decisions.</strong> What you buy, store, prepare, '+
+    'and serve — and whether it is safe — is ultimately your responsibility. Use DaysReady as '+
+    'one planning input alongside official guidance and your own judgment.</li>'+
+    '</ul></div>'+
+
+    /* ----- 2. Terms of Use ----- */
+    '<div class="card legal" id="legal-terms"><h2>Terms of Use</h2>'+
+    '<p class="dim" style="margin-top:0">Effective '+LEGAL_EFFECTIVE_DATE+' · '+entity+'</p>'+
+    '<h3>1. The tool and these terms</h3>'+
+    '<p>DaysReady is a free emergency food and water planning tool operated by '+entity+'. '+
+    'By using DaysReady you agree to these Terms of Use, the safety disclaimer above, and the '+
+    'Privacy Policy below. If you do not agree, please do not use the tool. We may add, change, '+
+    'or discontinue features at any time.</p>'+
+    '<h3>2. Estimates — accuracy is not guaranteed</h3>'+
+    '<p>Coverage days, nutrition values and gaps, shelf-life figures, water amounts, recipes, '+
+    'and prices are planning estimates. Prices are average retail estimates, not live store '+
+    'quotes, and nutrition values are typical values that may differ from your product’s label. '+
+    'We do not guarantee that any figure is accurate, complete, or suitable for your household. '+
+    'Always verify against package labels and official guidance.</p>'+
+    '<h3>3. Acceptable use</h3>'+
+    '<p>Use DaysReady only for lawful, personal household planning. Do not misuse the tool, '+
+    'interfere with its operation or security, attempt to access another user’s account or data, '+
+    'overload or scrape the service in a way that degrades it for others, or use it to violate '+
+    'any law or anyone’s rights.</p>'+
+    '<h3>4. Optional accounts</h3>'+
+    '<p>An account is optional; DaysReady works without one. If you create an account, you are '+
+    'responsible for keeping your credentials confidential and for all activity under your '+
+    'account. Use a strong, unique password and notify us promptly at '+contact+
+    ' if you believe your account has been compromised.</p>'+
+    '<h3>5. Voluntary tips</h3>'+
+    '<p>DaysReady is free. Tips are entirely voluntary, are processed by Stripe under Stripe’s '+
+    'terms, and support keeping the tool free and developing new features. A tip is not a '+
+    'purchase of goods or services and is <strong>not a tax-deductible charitable donation</strong> — '+
+    entity+' is not a charity. Tips are generally not refundable, except where a refund is '+
+    'required by law or by Stripe’s policies; if you tipped by mistake, contact us at '+contact+
+    ' and we will review it in good faith.</p>'+
+    '<h3>6. Intellectual property and data credits</h3>'+
+    '<p>DaysReady, its name, design, text, and software are owned by '+entity+' or its '+
+    'licensors. We grant you a personal, non-exclusive, non-transferable license to use the '+
+    'tool for household planning. Your own entries and inventory data remain yours. If you send '+
+    'feedback or suggestions, you grant us permission to use them to improve DaysReady without '+
+    'obligation to you.</p>'+
+    '<p>Scanned-product data comes from <a href="https://world.openfoodfacts.org" target="_blank" '+
+    'rel="noopener">Open Food Facts</a>, a free crowd-sourced database available under the Open '+
+    'Database License (ODbL). That data is provided by its contributors, can be incomplete or '+
+    'incorrect, and remains subject to the ODbL.</p>'+
+    '<h3>7. Third-party services</h3>'+
+    '<p>DaysReady relies on third parties including Stripe (tips), Supabase (optional account '+
+    'sync), and Open Food Facts (barcode lookups). Your use of those services is subject to '+
+    'their own terms and privacy policies, and we are not responsible for their acts or omissions.</p>'+
+    '<h3>8. No warranties</h3>'+
+    '<p>DaysReady is provided <strong>“as is” and “as available,” without warranties of any '+
+    'kind</strong>, express or implied, including merchantability, fitness for a particular '+
+    'purpose, accuracy, and non-infringement. We do not warrant that the tool will be '+
+    'uninterrupted, error-free, or that estimates will meet your household’s needs.</p>'+
+    '<h3>9. Limitation of liability</h3>'+
+    '<p>To the maximum extent permitted by law, '+entity+' and its owners, operators, and '+
+    'contributors will not be liable for any indirect, incidental, consequential, special, or '+
+    'punitive damages, or for lost profits or lost data, arising from your use of DaysReady. '+
+    'Our total aggregate liability for any claim relating to DaysReady will not exceed the '+
+    'amount you paid to '+entity+' in the twelve (12) months before the claim arose — for '+
+    'users who have only used the free tool, that amount is zero. Nothing in these terms limits '+
+    'liability that cannot be limited under applicable law.</p>'+
+    '<h3>10. Indemnification</h3>'+
+    '<p>You agree to indemnify and hold harmless '+entity+' and its owners, operators, and '+
+    'contributors from claims, damages, and reasonable costs (including legal fees) arising '+
+    'from your misuse of DaysReady, your violation of these terms, or your violation of any '+
+    'law or third party’s rights.</p>'+
+    '<h3>11. Changes and termination</h3>'+
+    '<p>We may update these terms from time to time; the effective date above will change, and '+
+    'for material changes we will provide notice in the app where practical. Continued use after '+
+    'an update means you accept the revised terms. We may suspend or terminate access to '+
+    'DaysReady, including accounts, for violation of these terms or to protect the service or '+
+    'other users. Sections on intellectual property, warranties, liability, indemnification, '+
+    'and governing law survive termination.</p>'+
+    '<h3>12. Governing law</h3>'+
+    '<p>These terms are governed by the laws of the State of Minnesota, without regard to its '+
+    'conflict-of-laws rules. Any dispute relating to DaysReady will be brought in the state or '+
+    'federal courts located in Minnesota, and you consent to their jurisdiction.</p>'+
+    '<h3>13. Contact</h3>'+
+    '<p>Questions about these terms: '+entity+', '+contact+'.</p></div>'+
+
+    /* ----- 3. Privacy Policy ----- */
+    '<div class="card legal" id="legal-privacy"><h2>Privacy Policy</h2>'+
+    '<p class="dim" style="margin-top:0">Effective '+LEGAL_EFFECTIVE_DATE+' · '+entity+'</p>'+
+    '<p class="legal-lead">The short version: no ads, no sale of personal data, and no tracking '+
+    'analytics. Your planning data stays on your device unless you choose account sync, export '+
+    'a backup, scan a barcode, send feedback, or leave a tip.</p>'+
+    '<h3>What is stored on your device</h3>'+
+    '<p>By default, DaysReady stores your entries in your browser’s local storage '+
+    '(localStorage) on your own device: household members (ages, sex, activity level, and any '+
+    'names you enter), food and water inventory, buy list, coverage goal, prices you edited, '+
+    'reminders and checklists, and app settings. This local data is not sent to us. You can '+
+    'remove it at any time with “Clear everything and start empty” under More &gt; Install, or '+
+    'by clearing your browser’s site data. Export a backup first if you want to keep it.</p>'+
+    '<h3>Optional account sync (Supabase)</h3>'+
+    '<p>If you create an optional account, your email address and your planning data — household '+
+    'ages, sex, and activity levels, inventory, and settings — are synced to our database '+
+    'provider, Supabase, so your plan is available across devices. Row-level security restricts '+
+    'each account’s data to that account: a signed-in user can access only their own row, not '+
+    'anyone else’s. We use account data only to provide sync and operate your account. We do '+
+    'not sell it or use it for advertising.</p>'+
+    '<h3>Barcode lookups (Open Food Facts)</h3>'+
+    '<p>When you scan or enter a barcode, only the barcode number is sent to Open Food Facts to '+
+    'look up the product. Camera images never leave your device, and your household, inventory, '+
+    'and account information are not sent with the lookup. Open Food Facts handles the request '+
+    'under its own privacy policy.</p>'+
+    '<h3>Tips (Stripe)</h3>'+
+    '<p>Tips are processed by Stripe. Your card and payment details go to Stripe — we never see '+
+    'or store your full card number. Stripe may share with us the tip amount and date and basic '+
+    'receipt information (such as name or email) so we can keep records and say thank you.</p>'+
+    '<h3>Feedback</h3>'+
+    '<p>If you send feedback, we receive what you choose to include: the feedback type, your '+
+    'message, and an email address if you provide one for a reply. We use it to respond and to '+
+    'improve DaysReady. Please do not include sensitive personal information in feedback.</p>'+
+    '<h3>What we do not do</h3>'+
+    '<ul class="tight">'+
+    '<li>No advertising and no ad tracking.</li>'+
+    '<li>No sale or rental of personal data.</li>'+
+    '<li>No tracking analytics. Any storage DaysReady uses on your device is functional — '+
+    'keeping your plan and, if you sign in, your session — not for tracking you across sites.</li>'+
+    '</ul>'+
+    '<p>We share personal data only with the service providers needed to run DaysReady '+
+    '(Supabase for account sync, Stripe for tips, Open Food Facts for barcode lookups, and our '+
+    'hosting provider), when required by law, to protect rights and safety, or as part of a '+
+    'transfer of the service — in which case this policy’s protections would continue to apply '+
+    'to data already collected.</p>'+
+    '<h3>Your choices: export and deletion</h3>'+
+    '<p>You can export a complete backup of your data at any time in the app under '+
+    'More &gt; Install (“Export backup”). To delete local data, use “Clear everything and start '+
+    'empty” or clear your browser’s site data. To delete your account and its synced data, '+
+    'contact us at '+contact+' from your account email; we may verify your identity before '+
+    'deleting, and we may retain limited records where required for legal, tax, or security '+
+    'reasons. You may also contact us to access or correct your account information.</p>'+
+    '<h3>Retention</h3>'+
+    '<p>Local data stays on your device until you delete it. Account data is kept while your '+
+    'account is active and deleted on request as described above. Feedback and tip records are '+
+    'kept only as long as needed for support, accounting, and legal obligations.</p>'+
+    '<h3>Children</h3>'+
+    '<p>DaysReady is a tool for adults planning for their household. Children under 13 must not '+
+    'create an account. If you believe a child under 13 has provided personal information, '+
+    'contact us at '+contact+' and we will delete it.</p>'+
+    '<h3>Security</h3>'+
+    '<p>We use reasonable measures to protect data, including row-level security so accounts '+
+    'can access only their own data, and reputable providers (Supabase and Stripe) that encrypt '+
+    'data in transit. No system is perfectly secure, and we cannot guarantee absolute security. '+
+    'Protect your device and account password, and keep an exported backup of anything you '+
+    'cannot afford to lose.</p>'+
+    '<h3>Changes to this policy</h3>'+
+    '<p>We may update this Privacy Policy from time to time; the effective date above will '+
+    'change, and for material changes we will provide notice in the app where practical. '+
+    'Continued use of DaysReady after an update means you accept the revised policy.</p>'+
+    '<h3>Contact</h3>'+
+    '<p>Privacy questions or requests: '+entity+', '+contact+'.</p></div>';
 }
 
 /* ---------- Freezer + dehydrated catalog extension ----------
@@ -1357,6 +1595,8 @@ function checklistHTML(){
     stepShell(1,step1,"Add your household",b1)+
     stepShell(2,step2,"Pick a goal",b2)+
     stepShell(3,step3,"Add food — or start from a plan",b3)+
+    '<p class="dim small checklist-legal">Estimates only — not medical or emergency advice. '+
+    '<button type="button" class="linklike" data-action="goto-legal" data-target="legal-safety">Read the safety disclaimer ›</button></p>'+
     '</div>';
 }
 /* One-line install strip: shown only once the user has a non-zero
@@ -1750,7 +1990,9 @@ function homeHTML(){
     alertsHTML()+
     topGapsHTML(cov)+
     setupCardHTML(cov)+
-    '<p class="footer">Nutrition values are typical estimates per standard package. Always follow package dates and labels.</p>';
+    '<p class="footer">Nutrition values are typical estimates per standard package. Always follow package dates and labels.<br>'+
+    'Estimates only — not medical or emergency advice. '+
+    '<button type="button" class="linklike" data-action="goto-legal" data-target="legal-safety">Safety, Terms &amp; Privacy ›</button></p>';
 }
 
 /* ---------- FOODS ---------- */
@@ -2442,8 +2684,8 @@ function dataHTML(){
     '<p class="dim small">Scanned-product data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free crowd-sourced database available under the Open Database License (ODbL). Values come from package labels and can be incomplete — the scan confirmation shows what is not estimated, and you can edit everything before adding.</p></div>';
 }
 function moreHTML(){
-  var sections=[["meals","Meals"],["preserve","Preserve"],["reminders","Reminders"],["binder","Binder"],["support","Support"],["data","Install"]];
-  return '<h1 class="largetitle">More</h1><p class="subtitle">Meals, preservation, reminders, binder, support, install &amp; data.</p>'+
+  var sections=[["meals","Meals"],["preserve","Preserve"],["reminders","Reminders"],["binder","Binder"],["support","Support"],["legal","Legal"],["data","Install"]];
+  return '<h1 class="largetitle">More</h1><p class="subtitle">Meals, preservation, reminders, binder, support, legal, install &amp; data.</p>'+
     '<div class="seg" role="group" aria-label="More sections" style="margin-bottom:14px">'+
     sections.map(function(s){
       return '<button type="button" data-action="more-section" data-section="'+s[0]+'" aria-pressed="'+
@@ -2453,7 +2695,8 @@ function moreHTML(){
       :state.moreSection==="preserve"?preservationHTML()
       :state.moreSection==="reminders"?remindersHTML()
       :state.moreSection==="binder"?binderHTML()
-      :state.moreSection==="support"?supportHTML():dataHTML());
+      :state.moreSection==="support"?supportHTML()
+      :state.moreSection==="legal"?legalHTML():dataHTML());
 }
 
 
@@ -5300,6 +5543,14 @@ document.addEventListener("click",function(ev){
   }else if(action==="goto-support"){
     pendingSuggestion=null;
     state.tab="more"; state.moreSection="support"; render(); window.scrollTo(0,0);
+  }else if(action==="goto-legal"||action==="legal-jump"){
+    if(action==="goto-legal"){
+      pendingSuggestion=null;
+      state.tab="more"; state.moreSection="legal"; render();
+    }
+    var legalTarget=document.getElementById(btn.getAttribute("data-target")||"");
+    if(legalTarget) window.scrollTo({top:window.scrollY+legalTarget.getBoundingClientRect().top-14,behavior:"instant"});
+    else window.scrollTo(0,0);
   }else if(action==="support-tip"){
     if(supportConfigured()) window.open(STRIPE_TIP_URL,"_blank","noopener");
     else toast("Card tip link is being set up — thanks for wanting to support DaysReady! Sharing it helps too.");
