@@ -2240,12 +2240,13 @@ function sbRenderBar(){
 function sbSendLink(){
   var email = (document.getElementById("sb-email").value || "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ sbStatus("Enter a valid email address."); return; }
-  sbStatus("Sending sign-in link…");
+  document.getElementById("sb-email").value = "";
+  sbStatus("Sending sign-in link to " + email + "…");
   fetch(SB_URL + "/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {
     method: "POST", headers: sbHeaders(), body: JSON.stringify({email: email, create_user: true})
   }).then(function(r){
     if (!r.ok) throw new Error("send failed");
-    sbStatus("Check your email and tap the sign-in link on this device. It brings you back here signed in.");
+    sbStatus("Sign-in link sent to " + email + ". Check your email and tap the link on this device — it brings you back here signed in.");
   }).catch(function(){ sbStatus("Could not send the link. Check the address and try again."); });
 }
 function sbRefresh(){
