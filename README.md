@@ -1,0 +1,19 @@
+# Emergency Food Calculator
+
+A phone-first web app for planning a long-shelf-life food stockpile:
+household calorie/nutrient needs by age, sex, and activity; a 418-product
+catalog in standard US retail package sizes (custom sizing supported);
+pantry vs. buy list with budget estimates; nutrition-gap analysis;
+daily meal ideas; supplements; and preservation/storage logistics
+(Mylar, oxygen absorbers, working-pantry vs. deep-storage rotation).
+
+No account, no sign-in, no tracking. Everything runs on your device and
+your entries save automatically in your browser (localStorage).
+Export/import a JSON backup from **More > Install & data** to move devices.
+
+## Install on iPhone
+1. Open the GitHub Pages link in Safari.
+2. Tap **Share -> Add to Home Screen -> Add**.
+3. Launch from the home-screen icon — full-screen, works offline after first load.
+
+Average prices are planning estimates, not live store quotes.
