@@ -260,6 +260,53 @@ label.check.notify-check input:checked + span{color:inherit;text-decoration:none
 .chat-msg{max-width:88%;padding:10px 13px;border-radius:16px;line-height:1.4}
 .chat-msg.user{align-self:flex-end;background:var(--purple);color:#fff;border-bottom-right-radius:5px}
 .chat-msg.system{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
+
+/* Streamline: center Add, first-run checklist, install strip, add sheet */
+.tabbar nav{align-items:stretch}
+.tabbar button.add-tab{flex:0 0 66px;justify-content:flex-end;padding:0 0 4px;color:var(--blue)}
+.add-circle{width:50px;height:50px;border-radius:50%;background:var(--blue);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600;line-height:1;
+  margin-top:-20px;box-shadow:0 4px 14px rgba(10,108,255,.45);border:3px solid #fff}
+.tabbar button.add-tab:active .add-circle{background:#004fc4}
+.checklist{border:2px solid #9ec2ff}
+.step{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step-num{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-weight:800;background:#e6e9f0;color:var(--dim);margin-top:2px}
+.step.current .step-num{background:var(--blue);color:#fff}
+.step.done .step-num{background:var(--green);color:#fff}
+.step-body{flex:1;min-width:0}
+.step-title{font-weight:800;font-size:17px;margin:4px 0 0}
+.step.future{opacity:.55}
+.step .btn.primary-cta{width:100%;min-height:52px;font-size:17px;margin-top:10px}
+.preset-row{display:flex;gap:8px;margin-top:10px}
+.preset-row button{flex:1;min-height:56px;border:1.5px solid var(--blue);background:#eef4ff;color:var(--blue);
+  border-radius:12px;font-weight:800;font-size:15px;padding:8px 4px}
+.preset-row button small{display:block;font-weight:600;color:var(--dim);font-size:12px;margin-top:2px}
+.install-strip{display:flex;align-items:center;gap:6px;background:#e8f1ff;border:1.5px solid #9ec2ff;
+  border-radius:12px;padding:4px 6px 4px 14px;margin:0 0 14px}
+.install-strip .strip-main{flex:1;min-height:44px;border:0;background:transparent;text-align:left;
+  font-weight:700;color:var(--ink);padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.install-strip .strip-x{width:40px;height:40px;border:0;border-radius:50%;background:transparent;
+  color:var(--dim);font-size:16px;font-weight:700;flex:none}
+.add-option{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);
+  background:#fff;border-radius:14px;padding:14px;margin:10px 0 0;min-height:64px}
+.add-option .ico{width:46px;height:46px;border-radius:12px;color:#fff;flex:none;
+  display:flex;align-items:center;justify-content:center}
+.add-option .ico svg{width:25px;height:25px}
+.add-option strong{font-size:17px;display:block}
+.add-option .sub{color:var(--dim);font-size:13.5px}
+.add-option .chev{margin-left:auto;color:var(--dim);font-size:22px}
+.next-action{width:100%;min-height:52px;font-size:16.5px;margin-top:14px}
+details.info{border-top:0;padding:0}
+details.info summary{min-height:36px;font-size:13.5px;color:var(--dim);font-weight:600}
+details.info summary::after{content:""}
+details.optional{margin-top:10px}
+details.optional summary{font-size:15px;color:var(--blue)}
+.pantry-seg{margin-bottom:14px}
+.pantry-seg button{min-height:46px;font-size:15.5px}
+.gap-row{padding:9px 0;border-bottom:1px solid var(--line)}
+.gap-row:last-child{border-bottom:0}
 @media(max-width:480px){.tabbar button{font-size:10px;padding:6px 0 4px}.tabbar button svg{width:23px;height:23px}}
 @media print{
   .tabbar,.toast,.no-print,.scan-overlay{display:none!important}
@@ -292,17 +339,17 @@ label.check.notify-check input:checked + span{color:inherit;text-decoration:none
 var E = window.EFC;
 var SUPPLIES = E.SUPPLIES_CATEGORY;
 /* ---- Support / feedback / sharing configuration (edit these) ----
-   This tool is free forever. Voluntary tips (Ko-fi / Patreon-style)
-   keep it running; feedback shapes updates and new tools.
-   Replace SUPPORT_URL with the real tip-jar link and
+   This tool is free forever. Voluntary tips via a Stripe Payment
+   Link keep it running; feedback shapes updates and new tools.
+   Replace STRIPE_TIP_URL with the real Stripe Payment Link and
    FEEDBACK_EMAIL with the real inbox — one line each. Until then
    the buttons still render and fall back gracefully. */
-var SUPPORT_URL = "https://ko-fi.com/REPLACE_ME";
+var STRIPE_TIP_URL = "https://buy.stripe.com/REPLACE_ME";
 var FEEDBACK_EMAIL = "feedback@REPLACE_ME.example";
 var SHARE_URL = "https://andrewdeleeuw.github.io/emergency-food-calculator/";
 var SHARE_TEXT = "DaysReady — How many days is your household covered? Free emergency food & water calculator: " +
   "plan pantry, freezer, and water storage for your household, find nutrition gaps, and print an emergency binder. No sign-up needed to use it:";
-function supportConfigured(){ return SUPPORT_URL.indexOf("REPLACE_ME")===-1; }
+function supportConfigured(){ return STRIPE_TIP_URL.indexOf("REPLACE_ME")===-1; }
 function feedbackConfigured(){ return FEEDBACK_EMAIL.indexOf("REPLACE_ME")===-1; }
 function supportHTML(){
   return '<div class="card"><h2>Support DaysReady</h2>'+
@@ -310,10 +357,10 @@ function supportHTML(){
     'for everyone, no paywall and no ads. If it helps your household get prepared, a voluntary tip '+
     'keeps it running and funds new features and new free tools. No pressure, ever: using it and '+
     'sharing it with a friend helps just as much.</p>'+
-    '<div class="row"><button type="button" class="btn pink" data-action="support-tip">♥ Leave a tip</button>'+
+    '<div class="row"><button type="button" class="btn pink" data-action="support-tip">♥ Tip via card / Apple Pay</button>'+
     '<button type="button" class="btn secondary" data-action="share-tool">Share DaysReady</button></div>'+
     (supportConfigured()?""
-      :'<p class="dim small">Tip link is being set up — check back soon. Sharing DaysReady helps in the meantime.</p>')+
+      :'<p class="dim small">Card tip link is being set up — check back soon. Sharing DaysReady helps in the meantime.</p>')+
     '</div>'+
     '<div class="card"><h2>Feedback &amp; ideas</h2>'+
     '<p class="dim" style="margin-top:0">Found a bug? Want a feature, or a whole new tool? '+
@@ -678,6 +725,7 @@ var state = {
   editingPrice: null, sizingKey: null, resizingId: null,
   showCustomFood: false, customFoodPrefill: null,
   showHouseholdPeople: true,
+  pantrySection: "have", goalPicked: false, setupOpen: false, showAllGaps: false,
   notify: null, chatLog: [], water: null,
   importText: "", notice: ""
 };
@@ -1190,19 +1238,24 @@ var ICONS={
   moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>'
 };
 function renderTabbar(){
-  var have=state.items.filter(function(i){return i.status==="have";}).length;
-  var freezer=state.items.filter(function(i){return i.status==="freezer";}).length;
+  var pantryCount=state.items.filter(function(i){return i.status==="have"||i.status==="freezer";}).length;
   var buy=state.items.filter(function(i){return i.status==="buy";}).length;
   var waterCount=waterState().containers.filter(function(c){return c.status!=="buy";}).length;
   var tabs=[["home","Home",ICONS.home,0],["foods","Foods",ICONS.foods,0],
-    ["pantry","Pantry",ICONS.pantry,have],["freezer","Freezer",ICONS.freezer,freezer],
+    ["pantry","Pantry",ICONS.pantry,pantryCount],
     ["water","Water",ICONS.water,waterCount],
     ["buy","Buy",ICONS.buy,buy],["more","More",ICONS.more,0]];
-  document.getElementById("tabbar").innerHTML=tabs.map(function(t){
+  function tabBtn(t){
+    var current=state.tab===t[0]||(t[0]==="pantry"&&state.tab==="freezer");
     return '<button type="button" data-action="tab" data-tab="'+t[0]+'"'+
-      (state.tab===t[0]?' aria-current="page"':"")+">"+t[2]+"<span>"+t[1]+"</span>"+
+      (current?' aria-current="page"':"")+">"+t[2]+"<span>"+t[1]+"</span>"+
       (t[3]?'<span class="badge">'+t[3]+"</span>":"")+"</button>";
-  }).join("");
+  }
+  document.getElementById("tabbar").innerHTML=
+    tabs.slice(0,3).map(tabBtn).join("")+
+    '<button type="button" class="add-tab" data-action="open-add" aria-label="Add food or water">'+
+    '<span class="add-circle" aria-hidden="true">+</span><span>Add</span></button>'+
+    tabs.slice(3).map(tabBtn).join("");
 }
 function priceLineHTML(food,item){
   var info=item?priceForItem(item):priceForFood(food);
@@ -1241,30 +1294,89 @@ function expiryHTML(item){
 }
 
 /* ---------- HOME ---------- */
-function installBannerHTML(){
-  if(isStandalone()||state.installDismissed) return "";
-  var steps="<strong>On iPhone:</strong> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. "+
-    "It opens full-screen like an app — no App Store and no sign-in needed. "+
-    "Already have an icon that asks you to sign in? <strong>Delete that old icon first</strong>, "+
-    "open the shared link in Safari again, then Share → Add to Home Screen. "+
-    "<span class='dim'>(Android: browser menu → Add to Home screen.)</span>";
-  return '<div class="alert install no-print"><div class="spread"><strong>Install DaysReady on iPhone</strong>'+
-    '<button type="button" class="btn ghost small-btn" data-action="dismiss-install" aria-label="Dismiss install instructions">✕</button></div>'+
-    "<p style='margin:4px 0 0'>"+steps+"</p></div>";
+function infoHTML(label,text){
+  return '<details class="info"><summary>ⓘ '+esc(label)+'</summary>'+
+    '<p class="dim small" style="margin:2px 0 8px">'+text+'</p></details>';
 }
-function goalHTML(){
+function hasEntries(){
+  return state.items.length>0||waterState().containers.length>0;
+}
+function setupIncomplete(){
+  return !state.people.length||!hasEntries();
+}
+function presetButtonsHTML(){
+  return '<div class="preset-row" role="group" aria-label="Household presets">'+
+    '<button type="button" data-action="preset-household" data-preset="one">1 adult<small>age 35</small></button>'+
+    '<button type="button" data-action="preset-household" data-preset="two">2 adults<small>ages 35 · 35</small></button>'+
+    '<button type="button" data-action="preset-household" data-preset="family">Family of 4<small>35 · 35 · 10 · 6</small></button>'+
+    '</div><p class="dim small" style="margin:8px 0 0">Ages are editable after — tap Edit ages.</p>';
+}
+function goalSegHTML(){
   var goals=[7,30,90,365];
-  return '<div class="card"><h2>Coverage goal</h2>'+
-    '<p class="dim" style="margin-top:0">How many days should your stockpile feed and water the household? Food and water share this goal.</p>'+
-    '<div class="seg" role="group" aria-label="Goal days">'+goals.map(function(g){
+  return '<div class="seg" role="group" aria-label="Goal days" style="margin-top:10px">'+goals.map(function(g){
       return '<button type="button" data-action="goal" data-days="'+g+'" aria-pressed="'+
         (state.goalDays===g)+'">'+(g===365?"1 year":g+" days")+"</button>";
-    }).join("")+"</div>"+
-    '<form class="row" data-custom-goal style="margin-top:10px">'+
+    }).join("")+"</div>";
+}
+/* First-run: one primary action per step, everything else demoted
+   to the global + Add sheet and the More tab. */
+function checklistHTML(){
+  var step1=state.people.length>0, step2=state.goalPicked, step3=hasEntries();
+  var current=!step1?1:!step2?2:!step3?3:0;
+  function stepShell(n,done,title,body){
+    var cls=done?"done":n===current?"current":"future";
+    return '<div class="step '+cls+'"><span class="step-num" aria-hidden="true">'+
+      (done?"✓":n)+'</span><div class="step-body"><p class="step-title">'+title+'</p>'+body+'</div></div>';
+  }
+  var b1=step1
+    ? '<p class="dim" style="margin:4px 0 0">'+state.people.length+
+      (state.people.length===1?" person":" people")+' · ages '+
+      state.people.map(function(pp){return pp.age;}).join(", ")+
+      ' <button type="button" class="btn ghost small-btn" data-action="edit-ages">Edit ages</button></p>'
+    : presetButtonsHTML()+
+      '<button type="button" class="btn ghost small-btn" data-action="add-person" style="margin-top:4px">Or add one person at a time</button>';
+  var b2=current===2
+    ? '<p class="dim" style="margin:4px 0 0">How many days should food + water cover?</p>'+goalSegHTML()+
+      '<button type="button" class="btn primary-cta" data-action="confirm-goal">Continue with '+state.goalDays+' days</button>'
+    : step2
+      ? '<p class="dim" style="margin:4px 0 0">Goal: <strong>'+state.goalDays+' days</strong>'+
+        ' <button type="button" class="btn ghost small-btn" data-action="edit-goal">Change</button></p>'
+      : '<p class="dim" style="margin:4px 0 0">Pick 7, 30, 90, or 365 days.</p>';
+  var b3=current===3
+    ? '<p class="dim" style="margin:4px 0 0">Start from a balanced '+state.goalDays+
+      '-day plan, or add what you already have.</p>'+
+      '<button type="button" class="btn purple primary-cta" data-action="start-plan">Start from a balanced plan</button>'+
+      '<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-action="open-add">Add food I have</button>'+
+      '<button type="button" class="btn ghost" data-action="tab" data-tab="foods">Browse foods</button></div>'
+    : step3
+      ? '<p class="dim" style="margin:4px 0 0">'+state.items.length+' food item(s)'+
+        (waterState().containers.length?', '+waterState().containers.length+' water container(s)':'')+'</p>'
+      : '<p class="dim" style="margin:4px 0 0">Add food, or start from a balanced plan.</p>';
+  return '<div class="card checklist"><h2>Get your first days number</h2>'+
+    '<p class="dim" style="margin-top:0">Three quick steps — under a minute.</p>'+
+    stepShell(1,step1,"Add your household",b1)+
+    stepShell(2,step2,"Pick a goal",b2)+
+    stepShell(3,step3,"Add food — or start from a plan",b3)+
+    '</div>';
+}
+/* One-line install strip: shown only once the user has a non-zero
+   days number (first value), or any time under More > Install. */
+function installStripHTML(hasValue){
+  if(isStandalone()||state.installDismissed||!hasValue) return "";
+  return '<div class="install-strip no-print">'+
+    '<button type="button" class="strip-main" data-action="goto-install">Add DaysReady to Home Screen ›</button>'+
+    '<button type="button" class="strip-x" data-action="dismiss-install" aria-label="Dismiss install reminder">✕</button></div>';
+}
+function goalHTML(){
+  return '<div class="card"><h2>Coverage goal</h2>'+
+    '<p class="dim" style="margin-top:0">Days your stockpile should feed + water the household.</p>'+
+    goalSegHTML()+
+    '<details class="optional"><summary>Custom goal</summary>'+
+    '<form class="row" data-custom-goal style="margin-top:8px">'+
     '<label class="field">Custom days<input inputmode="numeric" name="days" value="'+esc(state.customGoal)+
     '" placeholder="e.g. 45" aria-label="Custom goal days"></label>'+
     '<button class="btn secondary" type="submit">Set goal</button>'+
-    '<span class="dim small">Current goal: <strong>'+state.goalDays+" days</strong></span></form></div>";
+    '<span class="dim small">Current goal: <strong>'+state.goalDays+" days</strong></span></form></details></div>";
 }
 function householdHTML(cov){
   var people=state.people.map(function(p,i){
@@ -1314,8 +1426,8 @@ function householdHTML(cov){
   return '<div class="card"><div class="spread"><h2 style="margin:0">Household</h2>'+
     '<span class="chip" style="'+chipStyle("#0a6cff")+'">'+esc(summary)+"</span></div>"+
     (expanded
-      ? '<p class="dim">Everyone you are stocking food for. Age, sex, and activity set the calorie and nutrient targets below.</p>'+
-        (people||'<div class="empty">No people yet. Add the first person to start.</div>')+
+      ? '<p class="dim">Age, sex, and activity set calorie + nutrient targets.</p>'+
+        (people||presetButtonsHTML())+
         '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-action="add-person">+ Add person</button>'+
         (state.people.length
           ? '<button type="button" class="btn secondary" data-action="toggle-household" aria-expanded="true">Minimize people</button>'
@@ -1408,9 +1520,10 @@ function gapsHTML(cov){
   var html='<div class="card"><div class="spread"><h2 style="margin:0">Nutrition gaps</h2>'+
     (short.length?'<span class="chip" style="'+chipStyle("#c62828")+'">'+short.length+" short</span>"
       :'<span class="chip" style="'+chipStyle("#1e8e3e")+'">Goal met</span>')+"</div>"+
-    '<p class="dim">For your '+state.goalDays+"-day goal, worst first. The dark part of each bar is food you already have (pantry + freezer); the light part is on your buy list."+
-    (suppItems.length?" Bars include "+suppItems.length+" supplement"+(suppItems.length===1?"":"s")+
-      " — each row shows food-only coverage too, since supplements bridge micronutrients but don't replace food calories, protein, fat, or fiber.":"")+"</p>"+
+    '<p class="dim">For your '+state.goalDays+'-day goal, worst first. Dark = on hand, light = buy list.</p>'+
+    infoHTML("How to read this","Bars combine pantry + freezer (dark) with the buy list (light)."+
+      (suppItems.length?" They include "+suppItems.length+" supplement"+(suppItems.length===1?"":"s")+
+      " — each row also shows food-only coverage, since supplements bridge micronutrients but don't replace calories, protein, fat, or fiber.":""))+
     cov.rows.map(function(c){return nutrientRowHTML(c,suppTotals);}).join("");
   if(sodiumPct>100){
     html+='<div class="alert warn" role="alert" style="margin-top:14px"><strong>Sodium watch:</strong> eaten over '+
@@ -1512,6 +1625,62 @@ function gapsHTML(cov){
   html+="</div></div>";
   return html;
 }
+function topGapsHTML(cov){
+  if(!state.people.length||!hasEntries()) return "";
+  var short=cov.rows.filter(function(c){return c.allPct<100;}).slice(0,3);
+  var body;
+  if(!short.length){
+    body='<p style="margin:6px 0 0"><strong style="color:var(--green)">All nutrients meet your '+
+      state.goalDays+'-day goal</strong> <span class="dim">with pantry, freezer, and buy list.</span></p>';
+  }else{
+    body=short.map(function(c){
+      var tone=c.allPct>=70?"var(--amber)":"var(--red)";
+      return '<div class="gap-row"><div class="spread"><span class="bold"><span class="dot" style="background:'+
+        NUTRIENT_COLORS[c.key]+'"></span> '+E.NUTRIENT_META[c.key].label+'</span>'+
+        '<span class="bold" style="color:'+tone+';font-size:18px">'+fmt(c.allPct)+'%</span></div>'+
+        '<div class="bar" aria-hidden="true"><div style="width:'+Math.min(100,c.havePct)+'%;background:'+tone+'"></div>'+
+        '<div style="width:'+Math.max(0,Math.min(100,c.allPct)-Math.min(100,c.havePct))+'%;background:'+tone+';opacity:.45"></div></div>'+
+        '<p class="dim small" style="margin:0">Lasts '+fmt(c.daysAll,c.daysAll<10?1:0)+' of '+state.goalDays+' days</p></div>';
+    }).join("");
+  }
+  return '<div class="card" id="gaps-card"><div class="spread"><h2 style="margin:0">Top nutrition gaps</h2>'+
+    (short.length?'<span class="chip" style="background:color-mix(in srgb,var(--red) 12%,#fff);color:var(--red)">'+
+      cov.rows.filter(function(c){return c.allPct<100;}).length+' short</span>'
+      :'<span class="chip" style="background:color-mix(in srgb,var(--green) 12%,#fff);color:var(--green)">Goal met</span>')+
+    '</div>'+body+
+    '<button type="button" class="btn secondary" style="width:100%;margin-top:12px" data-action="toggle-all-gaps" aria-expanded="'+
+    state.showAllGaps+'">'+(state.showAllGaps?"Hide all gaps":"All gaps & balanced top-up")+'</button></div>'+
+    (state.showAllGaps?gapsHTML(cov):"");
+}
+function nextActionHTML(cov,kcalRow){
+  if(setupIncomplete()) return "";
+  var s=waterSummary();
+  var limiting=cov.rows[0];
+  var buyCount=state.items.filter(function(i){return i.status==="buy";}).length;
+  if(s.daysHave<state.goalDays&&s.daysHave<=kcalRow.daysHave){
+    return '<button type="button" class="btn sky next-action" data-action="goto-water">Next: add water — your weakest link ('+
+      fmt(s.daysHave,s.daysHave<10?1:0)+' days)</button>';
+  }
+  if(limiting&&limiting.allPct<100){
+    return '<button type="button" class="btn purple next-action" data-action="next-fill-gap">Next: fill your biggest gap — '+
+      E.NUTRIENT_META[limiting.key].label+' at '+fmt(limiting.allPct)+'%</button>';
+  }
+  if(buyCount){
+    return '<button type="button" class="btn orange next-action" data-action="tab" data-tab="buy">Next: review buy list ('+
+      buyCount+' item'+(buyCount===1?"":"s")+')</button>';
+  }
+  return '<button type="button" class="btn teal next-action" data-action="goto-reminders">Goal covered — check rotation reminders</button>';
+}
+function setupCardHTML(cov){
+  var summary=state.people.length
+    ? state.people.length+(state.people.length===1?" person":" people")+" · "+fmt(cov.daily.kcal)+" kcal/day · goal "+state.goalDays+" days"
+    : "No household yet · goal "+state.goalDays+" days";
+  return '<div class="card" id="setup-card"><div class="spread"><h2 style="margin:0">Household &amp; goal</h2>'+
+    '<button type="button" class="btn secondary small-btn" data-action="toggle-setup" aria-expanded="'+state.setupOpen+'">'+
+    (state.setupOpen?"Done":"Edit")+'</button></div>'+
+    '<p class="dim" style="margin:6px 0 0">'+esc(summary)+'</p></div>'+
+    (state.setupOpen?goalHTML()+householdHTML(cov):"");
+}
 function homeHTML(){
   var cov=coverageRows();
   var kcalRow=cov.rows.find(function(r){return r.key==="kcal";});
@@ -1550,11 +1719,7 @@ function homeHTML(){
       fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+' days</strong>.</p>'+
       '<p style="margin:8px 0 0"><strong>'+fmt(kcalRow.haveAmt)+' kcal</strong> '+
       '<span class="dim">on hand of</span> <strong>'+fmt(kcalRow.need)+' kcal</strong> '+
-      '<span class="dim">needed for your '+state.goalDays+'-day goal ('+fmt(kcalRow.havePct)+'%)</span>'+
-      (kcalRow.allAmt>kcalRow.haveAmt
-        ? '<br><strong>'+fmt(kcalRow.allAmt)+' kcal</strong> <span class="dim">with buy list ('+
-          fmt(kcalRow.allPct)+'%)</span>'
-        : "")+
+      '<span class="dim">for your '+state.goalDays+'-day goal ('+fmt(kcalRow.havePct)+'%)</span>'+
       (kcalRow.deficit>0
         ? '<br><span class="dim">Still short</span> <strong>'+fmt(kcalRow.deficit)+
           ' kcal</strong> <span class="dim">for the goal.</span>'
@@ -1562,35 +1727,30 @@ function homeHTML(){
           '<span class="dim">with pantry, freezer, and buy list.</span>')+
       '</p>'+progressBar+waterHeroHTML(kcalRow);
     stats='<div class="stats">'+
-      '<div class="stat blue"><div class="num">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+'</div><div class="lbl">days of calories on hand (pantry + freezer)</div></div>'+
+      '<div class="stat blue"><div class="num">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+'</div><div class="lbl">days of calories on hand</div></div>'+
       '<div class="stat teal"><div class="num">'+fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+'</div><div class="lbl">days with buy list (goal '+state.goalDays+")</div></div>"+
       '<div class="stat orange"><div class="num">'+fmtMoney(buyCost.whole)+'</div><div class="lbl">buy-list budget (whole packages)</div></div>'+
       '<div class="stat purple"><div class="num">'+fmt(limiting.allPct)+'%</div><div class="lbl">limiting nutrient: '+E.NUTRIENT_META[limiting.key].label+"</div></div></div>"+
-      '<p class="dim small">On-hand replacement value ≈ '+fmtMoney(pantryValue.exact+freezerValue.exact)+
+      infoHTML("About these numbers","On-hand replacement value ≈ "+fmtMoney(pantryValue.exact+freezerValue.exact)+
       " (pantry "+fmtMoney(pantryValue.exact)+" + freezer "+fmtMoney(freezerValue.exact)+")"+
       (buyCost.whole>0?" · buy list ≈ "+fmtMoney(buyCost.whole/state.goalDays)+" per goal day":"")+
-      ". Prices are average US retail planning estimates ("+E.PRICE_AS_OF+"), not live store quotes — tap Edit price anywhere to use your store's price.</p>";
+      ". Prices are average US retail planning estimates ("+E.PRICE_AS_OF+"), not live store quotes — tap Edit price anywhere to use your store's price.");
   }else{
     hero='<p class="hero-days">0 days</p>'+
       '<p class="hero-sub">of food on hand</p>'+
-      '<p class="dim" style="margin:10px 0 0">Add your household below and this bar will show your '+
-      'total calories on hand against the calories needed for your '+state.goalDays+'-day goal.</p>'+
       progressBar+waterHeroHTML(kcalRow);
   }
+  var hasValue=state.people.length>0&&(kcalRow.daysAll>0||waterSummary().daysAll>0);
   return '<h1 class="largetitle">DaysReady</h1>'+
-    '<p class="subtitle">How many days is your household covered? Emergency food &amp; water calculator — build a stockpile that actually feeds and waters your household — pantry, freezer, dehydrated foods, and stored water, balanced, budgeted, and rotated.</p>'+
+    '<p class="subtitle">How many days is your household covered?</p>'+
+    (setupIncomplete()?checklistHTML():"")+
     '<div class="card"><h2>Your coverage</h2>'+hero+stats+
-    '<div class="row" style="margin-top:14px">'+scanButtonHTML("have","Scan barcode — add a purchase","teal")+
-    quickEntryButtonHTML()+
-    '<button type="button" class="btn secondary" data-action="goto-reminders">Reminders</button>'+
-    '<button type="button" class="btn secondary" data-action="goto-binder">DaysReady binder</button></div></div>'+
+    nextActionHTML(cov,kcalRow)+'</div>'+
+    installStripHTML(hasValue)+
     alertsHTML()+
-    installBannerHTML()+
-    goalHTML()+householdHTML(cov)+gapsHTML(cov)+
-    '<p class="footer">Nutrition values are typical estimates (USDA FoodData Central–style) per standard package. Always follow package dates and labels.</p>'+
-    '<p class="footer no-print">Free forever. <button type="button" class="btn ghost small-btn" data-action="goto-support">♥ Support DaysReady</button>'+
-    '<button type="button" class="btn ghost small-btn" data-action="goto-support">Feedback &amp; ideas</button>'+
-    '<button type="button" class="btn ghost small-btn" data-action="share-tool">Share</button></p>';
+    topGapsHTML(cov)+
+    setupCardHTML(cov)+
+    '<p class="footer">Nutrition values are typical estimates per standard package. Always follow package dates and labels.</p>';
 }
 
 /* ---------- FOODS ---------- */
@@ -1677,7 +1837,7 @@ function customFoodFormHTML(){
       '<input name="m-'+k+'" inputmode="decimal" aria-label="'+m.label+' per 100 grams"></label>';
   }).join("");
   return '<form data-custom-food class="card"><h2>Add a custom food</h2>'+
-    '<p class="dim small">Copy nutrition from the package label, converted to per 100 g (label value ÷ serving size in grams × 100). Leave unknown nutrients blank — blank means “not estimated,” never zero. For a supplement, package size is servings/tablets in the bottle and nutrition is one daily serving\'s label values.</p>'+
+    '<p class="dim small">Nutrition per 100 g from the label (label value ÷ serving grams × 100). Blank = not estimated, never zero.</p>'+
     '<div class="grid2">'+
     '<label class="field">Name<input name="name" required value="'+esc(pre.name||"")+'" placeholder="e.g. Kirkland canned chicken"></label>'+
     '<label class="field">Type<select name="category">'+CATEGORIES.map(function(c){
@@ -1687,10 +1847,11 @@ function customFoodFormHTML(){
     '<label class="field">Size unit<select name="sizeUnit">'+
       ["oz","lb","g","kg","fl oz","ml","count","servings"].map(function(u){
         return '<option value="'+u+'"'+(u===(pre.sizeUnit||"oz")?" selected":"")+">"+(u==="servings"?"servings/tablets":u)+"</option>";}).join("")+"</select></label>"+
+    '</div><details class="optional"><summary>Details (optional) — shelf life, price, barcode</summary><div class="grid2" style="margin-top:10px">'+
     '<label class="field">Shelf life (years; frozen = quality at 0 °F)<input name="shelfYears" inputmode="decimal" value="'+esc(pre.shelfYears!=null?pre.shelfYears:2)+'"></label>'+
     '<label class="field">Price per package ($)<input name="price" inputmode="decimal" value="'+esc(pre.price!=null?pre.price:"")+'" placeholder="e.g. 3.49"></label>'+
-    '<label class="field">Barcode (optional — enables instant rescans)<input name="barcode" inputmode="numeric" value="'+esc(pre.barcode||"")+'" placeholder="UPC/EAN digits"></label>'+
-    '<label class="field">Note (optional)<input name="note" value="'+esc(pre.note||"")+'"></label></div>'+
+    '<label class="field">Barcode (enables instant rescans)<input name="barcode" inputmode="numeric" value="'+esc(pre.barcode||"")+'" placeholder="UPC/EAN digits"></label>'+
+    '<label class="field">Note<input name="note" value="'+esc(pre.note||"")+'"></label></div></details>'+
     "<h3>Nutrition per 100 g</h3><div class='grid3'>"+nutrientInputs+"</div>"+
     "<details><summary>More nutrients per 100 g (optional)</summary><div class='grid3' style='margin-top:10px'>"+microInputs+"</div></details>"+
     '<div class="row" style="margin-top:12px"><button class="btn" type="submit">Save custom food</button>'+
@@ -1711,13 +1872,7 @@ function foodsHTML(){
       (state.category===c)+'">'+esc(c)+" ("+count+")</button>";
   }).join("");
   return '<h1 class="largetitle">Foods & supplies</h1>'+
-    '<p class="subtitle">'+allFoods().length+" products in standard US retail package sizes — shelf-stable, frozen, and dehydrated. Frozen foods go to the Freezer; prices are "+E.PRICE_AS_OF+" planning averages.</p>"+
-    '<div class="row" style="margin-bottom:12px">'+
-    scanButtonHTML("have","Scan barcode","teal")+
-    '<button type="button" class="btn sky" data-action="goto-category" data-cat="Frozen meats &amp; game">Frozen foods</button>'+
-    '<button type="button" class="btn orange" data-action="goto-category" data-cat="Dehydrated &amp; freeze-dried">Dehydrated &amp; freeze-dried</button>'+
-    '<button type="button" class="btn teal" data-action="goto-dehydrator">Home dehydrator batches</button>'+
-    '<button type="button" class="btn sky" data-action="goto-water">Water storage</button></div>'+
+    '<p class="subtitle">'+allFoods().length+" products, standard package sizes. Tap + Add to scan or quick-enter.</p>"+
     '<div class="card"><input class="search" type="search" placeholder="Search rice, salmon, mylar, vitamin…" '+
     'value="'+esc(state.search)+'" data-search aria-label="Search foods">'+
     '<div class="cat-chips">'+chips+"</div>"+
@@ -1744,8 +1899,8 @@ function freezerToolsHTML(){
   var ft=freezerTotals();
   var pantryCost=costSummary(state.items.filter(function(i){return i.status==="have";}));
   var html='<div class="card"><h2>Freezer space</h2>'+
-    '<p class="dim" style="margin-top:0">With solar and batteries, the freezer is a real storage zone — not just overflow. '+
-    'Tell the app its size and it estimates how full it is (about 35 lb of food per cubic foot, usable).</p>'+
+    '<p class="dim" style="margin-top:0">Enter its size to estimate how full it is.</p>'+
+    infoHTML("How the estimate works","About 35 lb of food per cubic foot, usable. With solar and batteries the freezer is a real storage zone — a full freezer holds cold longer and runs less.")+
     '<form class="row" data-freezer-size>'+
     '<label class="field">Freezer size (cu ft)<input name="cuft" inputmode="decimal" placeholder="e.g. 14.8" value="'+
     (state.freezerCuFt!=null?state.freezerCuFt:"")+'" aria-label="Freezer size in cubic feet"></label>'+
@@ -1915,8 +2070,9 @@ function inventoryRowHTML(item,isBuy){
         '<button type="button" class="btn orange" data-action="move-item" data-id="'+item.id+'" data-target="buy">Need more → buy list</button>')+
     '<button type="button" class="btn secondary" data-action="resize-item" data-id="'+item.id+'">Resize</button>'+
     '<button type="button" class="btn danger-ghost" data-action="remove-item" data-id="'+item.id+'">Remove</button></div>'+
+    '<details class="optional"><summary>Details (optional) — '+(item.expiry?(status==="freezer"?"rotate-by ":"use-by ")+esc(item.expiry):"use-by date")+'</summary>'+
     '<div class="row" style="margin-top:8px"><label class="field">'+(status==="freezer"?"Rotate-by date (label freeze date on package)":"Use-by / rotate-by date")+
-    '<input type="date" aria-label="Use-by date for '+esc(item.name)+'" data-item-expiry="'+item.id+'" value="'+esc(item.expiry||"")+'"></label></div>'+
+    '<input type="date" aria-label="Use-by date for '+esc(item.name)+'" data-item-expiry="'+item.id+'" value="'+esc(item.expiry||"")+'"></label></div></details>'+
     (state.resizingId===item.id?sizePanelHTML(null,item):"")+"</div>";
 }
 function inventoryHTML(status){
@@ -1924,21 +2080,24 @@ function inventoryHTML(status){
   var items=state.items.filter(function(i){return i.status===status;});
   var cost=costSummary(items);
   var cov=coverageRows();
-  var title=isBuy?"Buy List":isFreezer?"Freezer":"Pantry";
-  var sub=isBuy?"What to buy to close the gaps. “Bought it” moves an item into your pantry or freezer."
-    :isFreezer?"Frozen food counts toward your coverage just like the pantry — with solar and batteries, it is a real storage zone. Keep it at 0 °F, labeled, and rotated first-in, first-out."
-    :"What you already have on hand. “Need more” puts a replacement on the buy list; “Move to freezer” freezes nuts, flour, tortillas, and jerky for longer life.";
-  var html='<h1 class="largetitle">'+title+'</h1><p class="subtitle">'+sub+"</p>"+
-    '<div class="row" style="margin-bottom:14px">'+
-    scanButtonHTML(status,isBuy?"Scan barcode — add to buy list"
-      :isFreezer?"Scan barcode — add to freezer":"Scan barcode — add to pantry",
-      isFreezer?"sky":isBuy?"orange":"teal")+quickEntryButtonHTML()+"</div>";
+  var title=isBuy?"Buy List":"Pantry";
+  var sub=isBuy?"“Bought it” moves an item to your pantry or freezer."
+    :isFreezer?"Frozen food counts like pantry food. Keep at 0 °F, labeled, first-in first-out."
+    :"What you have on hand. Tap + Add to scan, search, or quick-enter.";
+  var haveCount=state.items.filter(function(i){return i.status==="have";}).length;
+  var freezerCount=state.items.filter(function(i){return i.status==="freezer";}).length;
+  var segment=isBuy?"":
+    '<div class="seg pantry-seg" role="group" aria-label="Pantry or freezer">'+
+    '<button type="button" data-action="pantry-section" data-section="have" aria-pressed="'+(!isFreezer)+'">Pantry'+(haveCount?" ("+haveCount+")":"")+'</button>'+
+    '<button type="button" data-action="pantry-section" data-section="freezer" aria-pressed="'+isFreezer+'">Freezer'+(freezerCount?" ("+freezerCount+")":"")+'</button></div>';
+  var html='<h1 class="largetitle">'+title+'</h1><p class="subtitle">'+sub+"</p>"+segment;
   if(isFreezer) html+=freezerToolsHTML();
   if(!items.length&&!(isBuy&&waterState().containers.some(function(c){return c.status==="buy";}))){
-    html+='<div class="card"><div class="empty">Nothing here yet. Scan a purchase to add it, or browse the catalog.<br><br>'+
+    html+='<div class="card"><div class="empty">Nothing here yet.<br><br>'+
+      '<button type="button" class="btn" data-action="open-add">+ Add '+(isBuy?"to buy list":isFreezer?"to freezer":"to pantry")+'</button> '+
       (isFreezer
-        ? '<button type="button" class="btn sky" data-action="goto-category" data-cat="Frozen meats &amp; game">Browse frozen foods</button>'
-        : '<button type="button" class="btn" data-action="tab" data-tab="foods">Browse foods & supplies</button>')+
+        ? '<button type="button" class="btn secondary" data-action="goto-category" data-cat="Frozen meats &amp; game">Browse frozen foods</button>'
+        : '<button type="button" class="btn secondary" data-action="tab" data-tab="foods">Browse foods</button>')+
       "</div></div>";
     if(isFreezer) html+=freezerGuidanceHTML();
     return html;
@@ -2023,8 +2182,7 @@ function mealsHTML(){
   var meals=E.planDay(pool,servings,state.mealSeed);
   var html='<div class="card"><div class="spread"><h2 style="margin:0">Daily meals from your stock</h2>'+
     '<button type="button" class="btn secondary small-btn" data-action="another-day">Another day\'s meals</button></div>'+
-    '<p class="dim">Breakfast, lunch, and dinner built only from your pantry, freezer, and buy list, portioned for '+
-    servings+" serving(s). Ingredients only on the buy list are flagged.</p>";
+    '<p class="dim">From your pantry, freezer, and buy list — '+servings+" serving(s). Buy-list-only ingredients are flagged.</p>";
   if(!meals.length){
     html+='<div class="empty">Add a few staple foods to your pantry, freezer, or buy list (a grain, a protein, a produce item) and meals will appear here.</div></div>';
     return html;
@@ -2284,8 +2442,8 @@ function dataHTML(){
     '<p class="dim small">Scanned-product data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free crowd-sourced database available under the Open Database License (ODbL). Values come from package labels and can be incomplete — the scan confirmation shows what is not estimated, and you can edit everything before adding.</p></div>';
 }
 function moreHTML(){
-  var sections=[["meals","Meals"],["preserve","Preservation"],["reminders","Reminders"],["binder","Binder"],["support","Support & feedback"],["data","Install & data"]];
-  return '<h1 class="largetitle">More</h1><p class="subtitle">Meals from your stock, home dehydrating, preservation and storage logistics, reminders, the printable binder, and keeping your data.</p>'+
+  var sections=[["meals","Meals"],["preserve","Preserve"],["reminders","Reminders"],["binder","Binder"],["support","Support"],["data","Install"]];
+  return '<h1 class="largetitle">More</h1><p class="subtitle">Meals, preservation, reminders, binder, support, install &amp; data.</p>'+
     '<div class="seg" role="group" aria-label="More sections" style="margin-bottom:14px">'+
     sections.map(function(s){
       return '<button type="button" data-action="more-section" data-section="'+s[0]+'" aria-pressed="'+
@@ -2485,11 +2643,8 @@ function waterHeroHTML(kcalRow){
   if(!state.people.length){
     return '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">'+
       '<p class="hero-sub">Water</p>'+
-      '<p class="dim" style="margin:6px 0 0">Add your household and this bar will show gallons '+
-      'stored against the '+fmtGal(s.rate)+' gal/person/day planning rate for your '+
-      state.goalDays+'-day goal.</p>'+waterBarHTML(s)+
-      '<div class="row" style="margin-top:12px"><button type="button" class="btn sky" '+
-      'data-action="goto-water">Open Water</button></div></div>';
+      '<p class="dim" style="margin:6px 0 0">Gallons stored vs. your '+state.goalDays+
+      '-day goal at '+fmtGal(s.rate)+' gal/person/day.</p>'+waterBarHTML(s)+'</div>';
   }
   var foodDays=kcalRow?kcalRow.daysHave:0;
   var weakest=Math.min(foodDays,s.daysHave);
@@ -2498,8 +2653,8 @@ function waterHeroHTML(kcalRow){
   return '<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">'+
     '<div class="spread"><p class="hero-sub" style="margin:0">Water: '+
     fmt(s.daysHave,s.daysHave<10?1:0)+' days</p>'+
-    '<span class="chip" style="background:color-mix(in srgb,'+tone+' 14%,#fff);color:'+tone+'">'+
-    'Readiness (weakest link): '+fmt(weakest,weakest<10?1:0)+' days — limited by '+limiter+'</span></div>'+
+    '<span class="chip" style="white-space:normal;background:color-mix(in srgb,'+tone+' 14%,#fff);color:'+tone+'">'+
+    'Weakest link: '+fmt(weakest,weakest<10?1:0)+' days ('+limiter+')</span></div>'+
     '<p style="margin:8px 0 0"><strong>'+fmtGal(s.haveGal)+' gal</strong> '+
     '<span class="dim">stored of</span> <strong>'+fmtGal(s.goalGal)+' gal</strong> '+
     '<span class="dim">needed for '+state.goalDays+' days at '+fmtGal(s.rate)+
@@ -2515,9 +2670,8 @@ function waterHeroHTML(kcalRow){
       fmtGal(s.purifRemaining)+' gal (about '+fmt(s.purifDays,s.purifDays<10?1:0)+
       ' household days if a source is available).</span>':"")+
     '</p>'+waterBarHTML(s)+
-    '<div class="row" style="margin-top:12px"><button type="button" class="btn sky" '+
-    'data-action="goto-water">Open Water</button>'+
-    '<button type="button" class="btn secondary" data-action="goto-binder">DaysReady binder</button></div></div>';
+    '<div class="row" style="margin-top:6px"><button type="button" class="btn ghost small-btn" '+
+    'data-action="goto-water">Water details ›</button></div></div>';
 }
 function waterRotationChip(c){
   if(c.status==="buy") return ' <span class="chip" style="'+chipStyle("#ef6c00")+'">on buy list</span>';
@@ -2554,11 +2708,12 @@ function waterContainerRowHTML(c){
         '<button type="button" class="btn orange" data-action="water-need-more" data-id="'+c.id+'">Need more → buy list</button>'
       : '<button type="button" class="btn sky" data-action="water-toggle-filled" data-id="'+c.id+'">Mark filled today</button>')+
     '<button type="button" class="btn danger-ghost" data-action="water-remove" data-id="'+c.id+'">Remove</button></div>'+
+    '<details class="optional"><summary>Details (optional) — date, rotation, location</summary>'+
     '<div class="grid3" style="margin-top:8px">'+
     '<label class="field">Fill / purchase date<input type="date" data-water-date="'+c.id+'" value="'+esc(c.date||"")+'" aria-label="Fill or purchase date for '+esc(c.label||type.label)+'"></label>'+
     '<label class="field">Rotate every (months)<input type="number" inputmode="numeric" min="1" max="120" data-water-rotate="'+c.id+'" value="'+esc(c.rotateMonths!=null?c.rotateMonths:type.rotateMonths)+'" aria-label="Rotation interval in months"></label>'+
     '<label class="field">Location<input data-water-location="'+c.id+'" value="'+esc(c.location||"")+'" placeholder="e.g. basement, garage" aria-label="Location"></label>'+
-    '</div></div>';
+    '</div></details></div>';
 }
 /* Suggested containers to close the gap, with the same quantity-
    adjuster pattern as food suggestions: nothing is added until
@@ -2697,7 +2852,7 @@ function purificationHTML(s){
     '<button type="submit" class="btn teal">Add purification</button></form></div>';
 }
 function waterPlanHTML(){
-  return '<div class="card"><h2>Water plan A / B / C</h2>'+
+  return '<div class="card"><details><summary style="font-size:20px">Water plan A / B / C</summary>'+
     '<h3>Plan A — Stored water (what this tab counts)</h3>'+
     '<ul class="tight dim">'+
     '<li>Planning rate here: <strong>'+fmtGal(waterState().ratePerPerson)+' gal/person/day</strong> '+
@@ -2724,7 +2879,7 @@ function waterPlanHTML(){
     'toilet <em>tank</em> (not bowl, and only if no chemical cleaners are in it), and melted ice.</li>'+
     '<li>Snow/ice melt takes fuel and time — melt, filter, then disinfect like surface water; never eat snow as your water plan.</li>'+
     '<li>Sanitation stretches supply: hand sanitizer, wet wipes, a camp toilet or bucket system, and paper plates cut hygiene water sharply.</li></ul>'+
-    '<p class="dim small">Planning guidance, not medical advice. When in doubt, follow your local health department and current CDC/EPA emergency-water guidance.</p></div>';
+    '<p class="dim small">Planning guidance, not medical advice. When in doubt, follow your local health department and current CDC/EPA emergency-water guidance.</p></details></div>';
 }
 function waterHTML(){
   var s=waterSummary();
@@ -2732,12 +2887,7 @@ function waterHTML(){
   var have=w.containers.filter(function(c){return c.status!=="buy";});
   var buy=w.containers.filter(function(c){return c.status==="buy";});
   var html='<h1 class="largetitle">Water</h1>'+
-    '<p class="subtitle">Stored gallons, days of water next to days of food, rotation dates, '+
-    'purification capacity, and a plan for when the tap stops.</p>'+
-    '<div class="row" style="margin-bottom:14px">'+
-    scanButtonHTML("water","Scan barcode — add water","sky")+
-    quickEntryButtonHTML()+
-    '<button type="button" class="btn secondary" data-action="goto-binder">DaysReady binder</button></div>';
+    '<p class="subtitle">Stored gallons and days of water. Tap + Add to scan a case.</p>';
   html+='<div class="card"><h2>Your water coverage</h2>';
   if(state.people.length){
     html+='<p class="hero-days">'+fmt(s.daysHave,s.daysHave<10?1:0)+' days</p>'+
@@ -2774,7 +2924,7 @@ function waterHTML(){
     '<p class="dim small">Default 2 = about 1 gal drinking + 1 gal cooking/hygiene. '+
     'Goal days are shared with your food goal ('+state.goalDays+' days).</p></form></div>';
   html+=waterSuggestionsHTML(s);
-  html+='<div class="card"><h2>Add water</h2>'+
+  html+='<div class="card" id="add-water-card"><h2>Add water</h2>'+
     '<form data-water-add><div class="grid2">'+
     '<label class="field">Container<select name="typeKey" aria-label="Container type">'+
     WATER_TYPES.map(function(t){
@@ -2784,16 +2934,18 @@ function waterHTML(){
     '<label class="field">Quantity<input name="quantity" type="number" inputmode="decimal" min="0.25" step="any" value="1" aria-label="Quantity"></label>'+
     '<label class="field">Add to<select name="status" aria-label="Add to">'+
     '<option value="have">Water on hand</option><option value="buy">Buy list</option></select></label>'+
+    '</div>'+
+    '<details class="optional"><summary>Details (optional) — filled, date, location, price</summary>'+
+    '<div class="grid2" style="margin-top:10px">'+
     '<label class="field">Filled?<select name="filled" aria-label="Filled or empty">'+
     '<option value="auto">Use container default</option><option value="yes">Filled with water</option>'+
     '<option value="no">Empty — ready to fill</option></select></label>'+
-    '<label class="field">Custom gallons each (optional)<input name="gallonsEach" type="number" inputmode="decimal" min="0" step="any" placeholder="Overrides container size; liters ÷ 3.785" aria-label="Custom gallons each"></label>'+
+    '<label class="field">Custom gallons each<input name="gallonsEach" type="number" inputmode="decimal" min="0" step="any" placeholder="Overrides container size; liters ÷ 3.785" aria-label="Custom gallons each"></label>'+
     '<label class="field">Fill / purchase date<input name="date" type="date" value="'+todayISO()+'" aria-label="Fill or purchase date"></label>'+
     '<label class="field">Location<input name="location" placeholder="e.g. basement corner" aria-label="Location"></label>'+
-    '<label class="field">Price each ($) — optional<input name="price" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Price each"></label>'+
-    '</div><p class="dim small">Prices shown are average planning estimates, editable per container. '+
-    'Tap-filled containers rotate about every 6 months; sealed commercial water follows its label.</p>'+
-    '<button type="submit" class="btn sky">Add water</button></form></div>';
+    '<label class="field">Price each ($)<input name="price" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Price each"></label>'+
+    '</div><p class="dim small">Prices are average planning estimates. Tap-filled containers rotate about every 6 months; sealed water follows its label.</p></details>'+
+    '<button type="submit" class="btn sky" style="margin-top:12px">Add water</button></form></div>';
   html+='<div class="card"><div class="spread"><h2 style="margin:0">Stored water</h2>'+
     '<span class="dim small">'+have.length+' container type(s) · '+fmtGal(s.haveGal)+' gal filled'+
     (s.emptyGal>0?' · '+fmtGal(s.emptyGal)+' gal empty capacity':"")+
@@ -3503,21 +3655,24 @@ function renderScanWaterConfirm(prefill,banner){
     WATER_TYPES.map(function(t){
       return '<option value="'+t.key+'"'+(t.key===prefill.typeKey?" selected":"")+">"+
         esc(t.label)+" — "+fmtGal(t.gallons)+" gal</option>";
-    }).join("")+"</select></label>"+
-    '<label class="field">Gallons each<input name="water-gallons" inputmode="decimal" value="'+
-    esc(prefill.gallonsEach!=null?prefill.gallonsEach:type.gallons)+
-    '" aria-label="Gallons each"></label>'+
+    }).join("")+'</select></label>'+
     '<label class="field">Quantity<span class="qty" style="align-self:flex-start">'+
     '<button type="button" data-scan-action="qty-step" data-d="-1" aria-label="Decrease quantity">−</button>'+
     '<input name="scan-quantity" inputmode="decimal" value="1" aria-label="Quantity">'+
     '<button type="button" data-scan-action="qty-step" data-d="1" aria-label="Increase quantity">+</button></span></label>'+
-    '<label class="field">Price each ($) — optional<input name="water-price" inputmode="decimal" value="'+
+    '</div>'+
+    '<details class="optional"><summary>Details (optional) — gallons, price, location, date</summary>'+
+    '<div class="grid2" style="margin-top:10px">'+
+    '<label class="field">Gallons each<input name="water-gallons" inputmode="decimal" value="'+
+    esc(prefill.gallonsEach!=null?prefill.gallonsEach:type.gallons)+
+    '" aria-label="Gallons each"></label>'+
+    '<label class="field">Price each ($)<input name="water-price" inputmode="decimal" value="'+
     (prefill.price!=null?prefill.price:"")+'" placeholder="e.g. 4.98" aria-label="Price each"></label>'+
     '<label class="field">Location<input name="water-location" value="'+esc(prefill.location||"")+
     '" placeholder="e.g. basement" aria-label="Location"></label>'+
     '<label class="field">Fill / purchase date<input name="water-date" type="date" value="'+
     esc(prefill.date||todayISO())+'" aria-label="Fill or purchase date"></label>'+
-    "</div>"+
+    "</div></details>"+
     '<p class="dim small">Counts toward days of water once added on hand. '+
     'The barcode is saved, so scanning this again adds instantly, even offline.</p>'+
     '<p class="small" data-scan-error style="color:var(--red);font-weight:600;margin:8px 0 0"></p>'+
@@ -3774,7 +3929,9 @@ function closeScanner(){
   if(SCAN.escHandler) document.removeEventListener("keydown",SCAN.escHandler);
   SCAN.escHandler=null;
   if(SCAN.added>0&&SCAN.lastDest){
-    state.tab=SCAN.lastDest==="have"?"pantry":SCAN.lastDest;
+    if(SCAN.lastDest==="have"){state.tab="pantry";state.pantrySection="have";}
+    else if(SCAN.lastDest==="freezer"){state.tab="pantry";state.pantrySection="freezer";}
+    else state.tab=SCAN.lastDest;
     render(); window.scrollTo(0,0);
     toast("Added "+SCAN.added+" scanned item"+(SCAN.added===1?"":"s")+" — totals updated.");
   }else render(true);
@@ -4076,15 +4233,14 @@ function renderScanConfirm(prefill,mode,banner){
         esc(unknownLabels.join(", "))+".</p>"
       : "")+
     '<div class="scan-dest" role="group" aria-label="Destination">'+destButtons+"</div>"+
-    '<div class="grid2">'+
     '<label class="field">Quantity<span class="qty" style="align-self:flex-start">'+
     '<button type="button" data-scan-action="qty-step" data-d="-1" aria-label="Decrease quantity">−</button>'+
     '<input name="scan-quantity" inputmode="decimal" value="1" aria-label="Quantity">'+
     '<button type="button" data-scan-action="qty-step" data-d="1" aria-label="Increase quantity">+</button></span></label>'+
-    '<label class="field">Price per package ($) — optional<input name="scan-price" inputmode="decimal" value="'+
-    (prefill.price!=null?prefill.price:"")+'" placeholder="e.g. 3.49" aria-label="Price per package"></label></div>'+
-    "<details"+(detailsOpen?" open":"")+"><summary>Edit details &amp; nutrition</summary>"+
+    "<details"+(detailsOpen?" open":"")+' class="optional"><summary>Details (optional) — price, size, nutrition</summary>'+
     '<div class="grid2" style="margin-top:10px">'+
+    '<label class="field">Price per package ($)<input name="scan-price" inputmode="decimal" value="'+
+    (prefill.price!=null?prefill.price:"")+'" placeholder="e.g. 3.49" aria-label="Price per package"></label>'+
     '<label class="field">Name<input name="scan-name" required aria-label="Product name" value="'+esc(prefill.name)+'" placeholder="e.g. Jif Creamy Peanut Butter"></label>'+
     '<label class="field">Type<select name="scan-category" aria-label="Food type">'+
     CATEGORIES.map(function(c){
@@ -4555,6 +4711,90 @@ function quickEntryButtonHTML(cls){
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>'+
     "Quick entry</button>";
 }
+
+/* ---------- global + Add sheet ----------
+   One entry point from every screen. Destination defaults to the
+   current context (Pantry/Freezer segment, Buy, Water) and can be
+   changed in the sheet; scan/search/quick/water all live here
+   instead of repeating button rows on each screen. */
+var ADD_DEST="have"; var ADD_OPENED_AT=0;
+function contextDest(){
+  if(state.tab==="water") return "water";
+  if(state.tab==="buy") return "buy";
+  if(state.tab==="pantry"||state.tab==="freezer")
+    return state.pantrySection==="freezer"?"freezer":"have";
+  return "have";
+}
+function closeAddSheet(){
+  var o=document.getElementById("add-overlay");
+  if(o) o.remove();
+  document.body.style.overflow="";
+  document.removeEventListener("keydown",addSheetEsc);
+}
+function addSheetEsc(ev){ if(ev.key==="Escape") closeAddSheet(); }
+function renderAddSheet(){
+  var sheet=document.getElementById("add-sheet");
+  if(!sheet) return;
+  var dests=[["have","Pantry"],["freezer","Freezer"],["buy","Buy list"],["water","Water"]];
+  var destLabel={have:"pantry",freezer:"freezer",buy:"buy list",water:"water"}[ADD_DEST];
+  function opt(action,color,icon,title,sub){
+    return '<button type="button" class="add-option" data-add-action="'+action+'">'+
+      '<span class="ico" style="background:'+color+'">'+icon+'</span>'+
+      '<span><strong>'+title+'</strong><span class="sub">'+sub+'</span></span>'+
+      '<span class="chev" aria-hidden="true">›</span></button>';
+  }
+  sheet.innerHTML='<div class="scan-head"><h2>Add</h2>'+
+    '<button type="button" class="scan-close" data-add-action="close" aria-label="Close add menu">✕</button></div>'+
+    '<p class="dim" style="margin:0 0 4px">Adding to:</p>'+
+    '<div class="seg" role="group" aria-label="Destination">'+dests.map(function(d){
+      return '<button type="button" data-add-action="dest" data-dest="'+d[0]+'" aria-pressed="'+
+        (ADD_DEST===d[0])+'">'+d[1]+'</button>';
+    }).join("")+'</div>'+
+    opt("scan","var(--teal)",BARCODE_ICON,"Scan barcode","Add to your "+destLabel+" by barcode")+
+    opt("search","var(--blue)",ICONS.foods,"Search foods",allFoods().length+" foods & supplies, standard packages")+
+    opt("quick","var(--purple)",
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>',
+      "Quick entry","Type it: “6 cans of tuna in pantry”")+
+    opt("water","#0277bd",ICONS.water,"Add water","Cases, jugs, and barrels");
+}
+function openAddSheet(){
+  if(document.getElementById("add-overlay")) return;
+  ADD_DEST=contextDest();
+  ADD_OPENED_AT=Date.now();
+  var overlay=document.createElement("div");
+  overlay.id="add-overlay"; overlay.className="scan-overlay";
+  overlay.setAttribute("role","dialog"); overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Add food or water");
+  overlay.innerHTML='<div class="scan-sheet" id="add-sheet"></div>';
+  document.body.appendChild(overlay);
+  document.body.style.overflow="hidden";
+  document.addEventListener("keydown",addSheetEsc);
+  overlay.addEventListener("click",function(ev){
+    /* Ignore the tap that opened the sheet if it lands through on
+       the sheet (the + Add button sits where the sheet appears). */
+    var btn=ev.target.closest("[data-add-action]");
+    var action=btn?btn.getAttribute("data-add-action"):null;
+    if(Date.now()-ADD_OPENED_AT<400&&action!=="close") return;
+    if(ev.target===overlay){closeAddSheet();return;}
+    if(!btn) return;
+    if(action==="close") closeAddSheet();
+    else if(action==="dest"){ADD_DEST=btn.getAttribute("data-dest");renderAddSheet();}
+    else if(action==="scan"){var d=ADD_DEST;closeAddSheet();openScanner(d);}
+    else if(action==="search"){
+      closeAddSheet(); state.tab="foods"; render(); window.scrollTo(0,0);
+      var si=document.querySelector("[data-search]");
+      if(si) si.focus({preventScroll:true});
+    }
+    else if(action==="quick"){closeAddSheet();openChat();}
+    else if(action==="water"){
+      closeAddSheet(); state.tab="water"; render();
+      var card=document.getElementById("add-water-card");
+      if(card){card.scrollIntoView();var sel=card.querySelector("select");if(sel)sel.focus({preventScroll:true});}
+      else window.scrollTo(0,0);
+    }
+  });
+  renderAddSheet();
+}
 function openChat(){
   if(document.getElementById("chat-overlay")) return;
   var overlay=document.createElement("div");
@@ -4914,7 +5154,7 @@ function render(keepScroll){
     state.tab==="more"&&state.moreSection==="binder");
   app.innerHTML = state.tab==="home"?homeHTML()
     : state.tab==="foods"?foodsHTML()
-    : state.tab==="pantry"?inventoryHTML("have")
+    : state.tab==="pantry"?inventoryHTML(state.pantrySection==="freezer"?"freezer":"have")
     : state.tab==="freezer"?inventoryHTML("freezer")
     : state.tab==="water"?waterHTML()
     : state.tab==="buy"?inventoryHTML("buy")
@@ -4955,6 +5195,8 @@ function importObject(obj){
     ? obj.showHouseholdPeople : state.people.length===0;
   pendingSuggestion=null;
   state.topUp=null;
+  state.goalPicked=state.people.length>0;
+  state.setupOpen=false; state.showAllGaps=false; state.pantrySection="have";
   var maxId=0;
   state.people.concat(state.items).concat(state.customFoods)
     .concat(state.water.containers).concat(state.water.purification).forEach(function(r){
@@ -4984,7 +5226,10 @@ document.addEventListener("click",function(ev){
   var action=btn.getAttribute("data-action");
   if(action==="tab"){
     pendingSuggestion=null;
-    state.tab=btn.getAttribute("data-tab"); render(); window.scrollTo(0,0);
+    var destTab=btn.getAttribute("data-tab");
+    if(destTab==="freezer"){state.tab="pantry";state.pantrySection="freezer";}
+    else state.tab=destTab;
+    render(); window.scrollTo(0,0);
   }else if(action==="more-section"){
     pendingSuggestion=null;
     state.moreSection=btn.getAttribute("data-section"); render(true);
@@ -4992,6 +5237,54 @@ document.addEventListener("click",function(ev){
     openScanner(btn.getAttribute("data-dest")||"have");
   }else if(action==="open-chat"){
     openChat();
+  }else if(action==="open-add"){
+    openAddSheet();
+  }else if(action==="pantry-section"){
+    state.pantrySection=btn.getAttribute("data-section")==="freezer"?"freezer":"have";
+    state.tab="pantry"; pendingSuggestion=null; render(true);
+  }else if(action==="preset-household"){
+    var presets={
+      one:[["Adult",35,"female"]],
+      two:[["Adult 1",35,"female"],["Adult 2",35,"male"]],
+      family:[["Adult 1",35,"female"],["Adult 2",35,"male"],["Child 1",10,"female"],["Child 2",6,"female"]]
+    };
+    var chosen=presets[btn.getAttribute("data-preset")]||presets.one;
+    state.people=chosen.map(function(pp){
+      return {id:uid++,label:pp[0],age:pp[1],sex:pp[2],activity:"moderate",kcalOverride:null};
+    });
+    state.topUp=null;
+    toast("Household added — ages are editable with Edit ages.");
+    render(true);
+  }else if(action==="confirm-goal"){
+    state.goalPicked=true; render(true);
+  }else if(action==="edit-goal"){
+    state.goalPicked=false; render(true);
+  }else if(action==="edit-ages"){
+    state.setupOpen=true; state.showHouseholdPeople=true; render(true);
+    var sc=document.getElementById("setup-card");
+    if(sc) sc.scrollIntoView();
+  }else if(action==="toggle-setup"){
+    state.setupOpen=!state.setupOpen; render(true);
+  }else if(action==="toggle-all-gaps"){
+    state.showAllGaps=!state.showAllGaps; render(true);
+    if(state.showAllGaps){var gc=document.getElementById("gaps-card");if(gc)gc.scrollIntoView();}
+  }else if(action==="next-fill-gap"){
+    state.showAllGaps=true; render(true);
+    var gc2=document.getElementById("gaps-card"); if(gc2) gc2.scrollIntoView();
+  }else if(action==="goto-install"){
+    pendingSuggestion=null;
+    state.tab="more"; state.moreSection="data"; render(); window.scrollTo(0,0);
+  }else if(action==="start-plan"){
+    if(!state.people.length){toast("Add your household first.");return;}
+    var planCov=coverageRows();
+    var plan=buildTopUp(planCov.daily,state.goalDays,planCov.all);
+    if(!plan.length){toast("Your pantry plus buy list already covers the goal.");render(true);return;}
+    plan.forEach(function(r){addItem(r.food,r.quantity,"buy");});
+    state.topUp=null; state.goalPicked=true;
+    var after=coverageRows().rows.find(function(r){return r.key==="kcal";});
+    toast("Balanced plan added to your buy list — about "+
+      fmt(after.daysAll,after.daysAll<10?1:0)+" days with the buy list.");
+    render(); window.scrollTo(0,0);
   }else if(action==="toggle-household"){
     state.showHouseholdPeople=!state.showHouseholdPeople; render(true);
   }else if(action==="goto-reminders"){
@@ -5008,8 +5301,8 @@ document.addEventListener("click",function(ev){
     pendingSuggestion=null;
     state.tab="more"; state.moreSection="support"; render(); window.scrollTo(0,0);
   }else if(action==="support-tip"){
-    if(supportConfigured()) window.open(SUPPORT_URL,"_blank","noopener");
-    else toast("Tip link is being set up — thanks for wanting to support DaysReady! Sharing it helps too.");
+    if(supportConfigured()) window.open(STRIPE_TIP_URL,"_blank","noopener");
+    else toast("Card tip link is being set up — thanks for wanting to support DaysReady! Sharing it helps too.");
   }else if(action==="share-tool"){
     if(navigator.share){
       navigator.share({title:"DaysReady — How many days is your household covered?",text:SHARE_TEXT,url:SHARE_URL})
@@ -5113,7 +5406,10 @@ document.addEventListener("click",function(ev){
     }
     render(true);
   }else if(action==="alert-view"){
-    state.tab=btn.getAttribute("data-tab")||"home"; render(); window.scrollTo(0,0);
+    var alertTab=btn.getAttribute("data-tab")||"home";
+    if(alertTab==="freezer"){state.tab="pantry";state.pantrySection="freezer";}
+    else state.tab=alertTab;
+    render(); window.scrollTo(0,0);
   }else if(action==="alert-snooze"){
     notifySettings().snoozed[btn.getAttribute("data-key")]=Date.now()+7*86400000;
     toast("Snoozed for 7 days."); render(true);
@@ -5145,7 +5441,7 @@ document.addEventListener("click",function(ev){
     state.installDismissed=true; render(true);
   }else if(action==="goal"){
     pendingSuggestion=null;
-    state.goalDays=Number(btn.getAttribute("data-days")); state.topUp=null; render(true);
+    state.goalDays=Number(btn.getAttribute("data-days")); state.topUp=null; state.goalPicked=true; render(true);
   }else if(action==="add-person"){
     pendingSuggestion=null;
     state.people.push({id:uid++,label:"",age:35,sex:"female",activity:"moderate",kcalOverride:null});
@@ -5327,6 +5623,7 @@ document.addEventListener("click",function(ev){
       state.checks={};state.topUp=null;state.goalDays=30;state.freezerCuFt=null;
       pendingSuggestion=null;
       state.notify=defaultNotify();state.showHouseholdPeople=true;state.customFoodPrefill=null;
+      state.goalPicked=false;state.setupOpen=false;state.showAllGaps=false;state.pantrySection="have";
       state.chatLog=[];state.water=defaultWater();pendingWater=null;
       toast("Cleared. Starting empty."); render(); window.scrollTo(0,0);
     }else{
@@ -5569,7 +5866,7 @@ document.addEventListener("submit",function(ev){
     ev.preventDefault();
     var days=Math.max(1,Math.min(3650,Number(form.elements.days.value)||30));
     pendingSuggestion=null;
-    state.goalDays=days; state.customGoal=String(days); state.topUp=null; render(true);
+    state.goalDays=days; state.customGoal=String(days); state.topUp=null; state.goalPicked=true; render(true);
   }else if(form.hasAttribute("data-price-form")){
     ev.preventDefault();
     var key=form.getAttribute("data-price-form");
