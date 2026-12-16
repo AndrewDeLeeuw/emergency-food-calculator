@@ -397,6 +397,29 @@ details.plan-details .slot-head{margin:16px 0 2px;font-size:19px;font-weight:800
 .setup-sheet .preset-row{flex-wrap:wrap}
 .setup-sheet .preset-row button{flex:1 1 42%;min-height:62px;font-size:16px}
 .setup-sheet .meal-chip{min-height:62px}
+
+/* Editable people rows in the wizard household step (popup + page):
+   age stepper + Male/Female toggle, big tap targets, one row each. */
+.wiz-people{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.wiz-person{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px}
+.wiz-person-head{display:flex;align-items:center;gap:8px}
+.wiz-person-head strong{flex:1;min-width:0;font-size:16px}
+.wiz-person-kcal{color:var(--dim);font-size:13px;font-weight:600;white-space:nowrap}
+.wiz-remove{width:44px;height:44px;flex:none;border:0;border-radius:50%;
+  background:#fdecec;color:var(--red);font-size:17px;font-weight:800}
+.wiz-person-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:end}
+.wiz-age{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}
+.wiz-age-step{display:flex;align-items:stretch;border:1.5px solid var(--line);
+  border-radius:12px;overflow:hidden}
+.wiz-age-step button{width:44px;min-height:52px;border:0;background:#eef2f9;
+  color:var(--blue);font-size:24px;font-weight:800}
+.wiz-age-step input{width:52px;border:0;border-radius:0;text-align:center;
+  font-size:19px;font-weight:800;min-height:52px;padding:6px 2px}
+.wiz-sex{flex:1;min-width:140px;display:flex;flex-direction:column;gap:4px;
+  font-size:13.5px;font-weight:600}
+.wiz-sex .seg button{min-height:46px;font-size:16px}
+.wiz-add-person{width:100%;min-height:52px;font-size:16px}
+.wiz-people-summary{margin:2px 0 0;color:var(--dim);font-size:14.5px}
 @media(max-width:480px){
   .setup-sheet{height:94dvh}
   .setup-body h2.setup-q{font-size:22px}
@@ -6063,13 +6086,54 @@ function wizardHTML(){
     '<p class="dim small" style="text-align:center;margin-top:10px">Answers save as you go — exit anytime and pick up where you left off. '+
     '<button type="button" class="linklike" data-action="wizard-restart">Start over</button></p>';
 }
+function wizPeopleSummaryHTML(){
+  return state.people.length+(state.people.length===1?" person":" people")+
+    ' · about <strong>'+fmt(dailyNeeds().kcal)+' kcal/day</strong> for the household. '+
+    "Age and sex set each person's calorie and nutrient needs.";
+}
+/* Each person as an editable row right in the popup: age stepper /
+   number, Male/Female toggle, remove — plus add person. Edits write
+   straight to state.people, so needs, wizard sizing and the saved
+   household all stay in step. */
+function wizardPeopleHTML(){
+  if(!state.people.length) return "";
+  var rows=state.people.map(function(p,i){
+    var name=p.label||("Person "+(i+1));
+    return '<div class="wiz-person">'+
+      '<div class="wiz-person-head"><strong>'+esc(name)+"</strong>"+
+      '<span class="wiz-person-kcal" data-wiz-kcal="'+p.id+'">'+
+        fmt(E.personKcal(p))+" kcal/day</span>"+
+      '<button type="button" class="wiz-remove" data-action="wiz-remove-person" '+
+        'data-id="'+p.id+'" aria-label="Remove '+esc(name)+'">✕</button></div>'+
+      '<div class="wiz-person-controls">'+
+      '<div class="wiz-age"><span>Age</span><div class="wiz-age-step">'+
+      '<button type="button" data-action="wiz-age-step" data-id="'+p.id+'" data-d="-1" '+
+        'aria-label="Decrease age for '+esc(name)+'">−</button>'+
+      '<input data-wiz-age="'+p.id+'" inputmode="numeric" type="number" min="1" max="110" '+
+        'value="'+p.age+'" aria-label="Age for '+esc(name)+'">'+
+      '<button type="button" data-action="wiz-age-step" data-id="'+p.id+'" data-d="1" '+
+        'aria-label="Increase age for '+esc(name)+'">+</button>'+
+      "</div></div>"+
+      '<div class="wiz-sex"><span>Sex</span>'+
+      '<div class="seg" role="group" aria-label="Sex for '+esc(name)+'">'+
+      '<button type="button" data-action="wiz-person-sex" data-id="'+p.id+'" data-sex="female" '+
+        'aria-pressed="'+(p.sex==="female")+'">Female</button>'+
+      '<button type="button" data-action="wiz-person-sex" data-id="'+p.id+'" data-sex="male" '+
+        'aria-pressed="'+(p.sex==="male")+'">Male</button>'+
+      "</div></div></div></div>";
+  }).join("");
+  return '<div class="wiz-people">'+rows+
+    '<button type="button" class="btn secondary wiz-add-person" '+
+      'data-action="wiz-add-person">+ Add person</button>'+
+    '<p class="wiz-people-summary" id="wiz-people-summary" role="status">'+
+      wizPeopleSummaryHTML()+"</p></div>";
+}
 function wizardHouseholdHTML(){
   var current=state.people.length
-    ? '<p style="margin-top:0">Current household: <strong>'+state.people.length+
-      (state.people.length===1?" person":" people")+'</strong> · ages '+
-      state.people.map(function(p){return p.age;}).join(", ")+
-      '. Keep it, or pick a preset to replace it.</p>'
-    : '<p class="dim" style="margin-top:0">Pick the closest match — ages are editable later.</p>';
+    ? '<p style="margin-top:0">Adjust each person below — age and sex update '+
+      'your needs right away. Or tap a preset to start over.</p>'
+    : '<p class="dim" style="margin-top:0">Pick the closest match — then adjust '+
+      "each person's age and sex right here.</p>";
   return current+
     '<div class="preset-row" role="group" aria-label="Household presets">'+
     '<button type="button" data-action="preset-household" data-preset="one">1 adult<small>age 35</small></button>'+
@@ -6077,7 +6141,10 @@ function wizardHouseholdHTML(){
     '<button type="button" data-action="preset-household" data-preset="family">Family of 4<small>35 · 35 · 10 · 6</small></button>'+
     '<button type="button" data-action="preset-household" data-preset="family6">Family of 6<small>35 · 35 · 10 · 8 · 6 · 4</small></button>'+
     "</div>"+
-    '<p class="dim small">Different household? Pick the closest, then fine-tune names, ages and activity under Household &amp; goal on Home.</p>';
+    wizardPeopleHTML()+
+    (state.people.length
+      ? '<p class="dim small">Names and activity level can be fine-tuned later under Household &amp; goal on Home.</p>'
+      : "");
 }
 function wizardGoalHTML(){
   var goals=[[3,"3 days","storm / outage"],[7,"7 days","a week"],
@@ -6816,6 +6883,39 @@ function handleSetupAction(action,btn){
     mealPrefs().cooking=btn.getAttribute("data-cooking");
     WIZ_UI=null;render(true);return true;
   }
+  /* Editable people rows in the household step. Same state.people the
+     Home household editor writes, so sizing + saved data follow. */
+  if(action==="wiz-age-step"||action==="wiz-person-sex"||
+     action==="wiz-add-person"||action==="wiz-remove-person"){
+    var wid=Number(btn.getAttribute("data-id"));
+    var wp=state.people.find(function(x){return x.id===wid;});
+    if(action==="wiz-age-step"&&wp)
+      wp.age=Math.max(1,Math.min(110,(Number(wp.age)||35)+
+        (Number(btn.getAttribute("data-d"))||0)));
+    else if(action==="wiz-person-sex"&&wp)
+      wp.sex=btn.getAttribute("data-sex")==="male"?"male":"female";
+    else if(action==="wiz-add-person"){
+      state.people.push({id:uid++,label:"",age:35,sex:"female",
+        activity:"moderate",kcalOverride:null});
+      state.showHouseholdPeople=true;
+    }else if(action==="wiz-remove-person")
+      state.people=state.people.filter(function(x){return x.id!==wid;});
+    pendingSuggestion=null;state.topUp=null;WIZ_UI=null;
+    render(true);
+    /* Re-render replaces the tapped control — put focus back on its
+       twin so repeated stepper taps / keyboard use keep working. */
+    var twin=null;
+    if(action==="wiz-age-step"||action==="wiz-person-sex")
+      twin=document.querySelector('[data-action="'+action+'"][data-id="'+wid+'"]'+
+        (action==="wiz-age-step"
+          ? '[data-d="'+btn.getAttribute("data-d")+'"]'
+          : '[data-sex="'+btn.getAttribute("data-sex")+'"]'));
+    else
+      twin=document.querySelector('[data-action="wiz-add-person"]')||
+        document.querySelector('[data-action="preset-household"]');
+    if(twin) twin.focus({preventScroll:true});
+    return true;
+  }
   if(action==="wizard-toggle-row"||action==="wizard-toggle-gap"){
     var plan=wizardPlan(),ui=wizUI(plan),rid=btn.getAttribute("data-id");
     if(action==="wizard-toggle-row") ui.include[rid]=!ui.include[rid];
@@ -6984,6 +7084,15 @@ function handleSetupAction(action,btn){
   return false;
 }
 function handleSetupChange(t){
+  if(t.hasAttribute("data-wiz-age")){
+    var cp=state.people.find(function(x){
+      return x.id===Number(t.getAttribute("data-wiz-age"));});
+    if(cp){
+      cp.age=Math.max(1,Math.min(110,Math.round(Number(t.value))||cp.age||35));
+      pendingSuggestion=null;state.topUp=null;WIZ_UI=null;
+    }
+    render(true);return true;
+  }
   if(t.hasAttribute("data-meal-allergies")){
     mealPrefs().allergies=t.value.trim();WIZ_UI=null;return true;
   }
@@ -7009,6 +7118,22 @@ function handleSetupChange(t){
 }
 var mealSearchTimer=null;
 function handleSetupInput(t){
+  if(t.hasAttribute("data-wiz-age")){
+    /* Typed age updates needs live without a re-render, so the
+       number field keeps focus while typing. */
+    var ip=state.people.find(function(x){
+      return x.id===Number(t.getAttribute("data-wiz-age"));});
+    var iv=Math.round(Number(t.value));
+    if(ip&&t.value.trim()!==""&&isFinite(iv)&&iv>=1){
+      ip.age=Math.min(110,iv);
+      pendingSuggestion=null;state.topUp=null;WIZ_UI=null;
+      var kcalEl=document.querySelector('[data-wiz-kcal="'+ip.id+'"]');
+      if(kcalEl) kcalEl.textContent=fmt(E.personKcal(ip))+" kcal/day";
+      var sumEl=document.getElementById("wiz-people-summary");
+      if(sumEl) sumEl.innerHTML=wizPeopleSummaryHTML();
+    }
+    return true;
+  }
   if(t.hasAttribute("data-meal-search")&&MEAL_EDIT){
     MEAL_EDIT.search=t.value;
     clearTimeout(mealSearchTimer);
@@ -7173,9 +7298,16 @@ document.addEventListener("click",function(ev){
     state.people=chosen.map(function(pp){
       return {id:uid++,label:pp[0],age:pp[1],sex:pp[2],activity:"moderate",kcalOverride:null};
     });
-    state.topUp=null;
-    toast("Household added — ages are editable with Edit ages.");
+    state.topUp=null; WIZ_UI=null;
+    var inWizard=SETUP_POPUP_OPEN||state.tab==="wizard";
+    /* In the wizard the editable rows appearing is the feedback;
+       a toast would cover Next. On Home, point at Edit ages. */
+    if(!inWizard) toast("Household added — ages are editable with Edit ages.");
     render(true);
+    if(inWizard){
+      var peopleEl=document.querySelector(".wiz-people");
+      if(peopleEl) peopleEl.scrollIntoView({block:"nearest"});
+    }
   }else if(action==="confirm-goal"){
     state.goalPicked=true; render(true);
   }else if(action==="edit-goal"){
