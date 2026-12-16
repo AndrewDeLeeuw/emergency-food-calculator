@@ -420,6 +420,23 @@ details.plan-details .slot-head{margin:16px 0 2px;font-size:19px;font-weight:800
 .wiz-sex .seg button{min-height:46px;font-size:16px}
 .wiz-add-person{width:100%;min-height:52px;font-size:16px}
 .wiz-people-summary{margin:2px 0 0;color:var(--dim);font-size:14.5px}
+/* Current household at the top of the wizard household step, and the
+   are-you-sure panel shown before a preset replaces it. */
+.wiz-current{background:#eef4ff;border:1.5px solid #c7dbff;border-radius:14px;
+  padding:12px 14px;margin:0 0 12px;outline:none}
+.wiz-current-title{margin:0;font-weight:800;font-size:16px}
+.wiz-current-detail{margin:4px 0 0}
+.wiz-current-people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wiz-current-people span{background:#fff;border:1px solid #c7dbff;
+  border-radius:999px;padding:3px 10px;font-size:13.5px;font-weight:700}
+.wiz-current-kcal{margin:8px 0 0;color:var(--dim);font-size:14.5px}
+.wiz-current-kcal strong{color:var(--ink)}
+.wiz-confirm{background:#fff8e1;border:1.5px solid #f0c27a;border-radius:14px;
+  padding:12px 14px;margin:0 0 12px}
+.wiz-confirm-text{margin:0;font-weight:600}
+.wiz-confirm .row{margin-top:10px}
+.wiz-confirm .btn{flex:1 1 140px;min-height:52px;font-size:16px}
+.btn.replace{background:var(--red)}
 @media(max-width:480px){
   .setup-sheet{height:94dvh}
   .setup-body h2.setup-q{font-size:22px}
@@ -1080,6 +1097,18 @@ var state = {
    kept out of `state` so it is never exported or synced: nothing is added
    to any list until the user confirms in the adjuster. */
 var pendingSuggestion = null;
+/* Household presets. Tapping one while a household already exists
+   only arms pendingHouseholdPreset (transient, never exported or
+   synced) and shows a Keep current / Replace confirmation — the
+   saved household changes only on Replace. On an empty household
+   the preset applies right away, no confirmation. */
+var HOUSEHOLD_PRESETS = {
+  one:{label:"1 adult",people:[["Adult",35,"female"]]},
+  two:{label:"2 adults",people:[["Adult 1",35,"female"],["Adult 2",35,"male"]]},
+  family:{label:"Family of 4",people:[["Adult 1",35,"female"],["Adult 2",35,"male"],["Child 1",10,"female"],["Child 2",6,"female"]]},
+  family6:{label:"Family of 6",people:[["Adult 1",35,"female"],["Adult 2",35,"male"],["Child 1",10,"female"],["Child 2",8,"male"],["Child 3",6,"female"],["Child 4",4,"male"]]}
+};
+var pendingHouseholdPreset = null;
 /* First-launch setup popup (transient presentation state; whether it
    was dismissed/completed lives in state so it exports, syncs, and
    therefore never auto-pops again for a returning household). */
@@ -1681,7 +1710,8 @@ function checklistHTML(){
       (done?"✓":n)+'</span><div class="step-body"><p class="step-title">'+title+'</p>'+body+'</div></div>';
   }
   var b1=step1
-    ? '<p class="dim" style="margin:4px 0 0">'+state.people.length+
+    ? householdConfirmHTML()+
+      '<p class="dim" style="margin:4px 0 0">'+state.people.length+
       (state.people.length===1?" person":" people")+' · ages '+
       state.people.map(function(pp){return pp.age;}).join(", ")+
       ' <button type="button" class="btn ghost small-btn" data-action="edit-ages">Edit ages</button></p>'
@@ -6128,13 +6158,81 @@ function wizardPeopleHTML(){
     '<p class="wiz-people-summary" id="wiz-people-summary" role="status">'+
       wizPeopleSummaryHTML()+"</p></div>";
 }
+/* "6 people, ages 35, 35, 10, 8, 6, 4" — used in the replace
+   confirmation so it names exactly what would be overwritten. */
+function householdAgesText(){
+  return state.people.length+(state.people.length===1?" person":" people")+
+    ", ages "+state.people.map(function(p){return p.age;}).join(", ");
+}
+function currentHouseholdInnerHTML(){
+  return '<p class="wiz-current-title">Your current household</p>'+
+    '<p class="wiz-current-detail"><strong>'+state.people.length+
+    (state.people.length===1?" person":" people")+"</strong></p>"+
+    '<div class="wiz-current-people">'+state.people.map(function(p){
+      return "<span>Age "+p.age+" · "+
+        (p.sex==="male"?"Male":"Female")+"</span>";
+    }).join("")+"</div>"+
+    '<p class="wiz-current-kcal">About <strong>'+
+    fmt(dailyNeeds().kcal)+' kcal/day</strong> for the household</p>';
+}
+/* Always shown at the top of the household step when a household
+   exists, so presets below never look like a fresh start. */
+function currentHouseholdHTML(){
+  if(!state.people.length) return "";
+  return '<div class="wiz-current" tabindex="-1" role="status" '+
+    'aria-label="Current household">'+currentHouseholdInnerHTML()+"</div>";
+}
+function householdConfirmTextHTML(){
+  var preset=HOUSEHOLD_PRESETS[pendingHouseholdPreset];
+  if(!preset||!state.people.length) return "";
+  return "Replace your current household ("+householdAgesText()+
+    ") with "+preset.label+" (ages "+
+    preset.people.map(function(pp){return pp[1];}).join(", ")+
+    ")? This changes your saved household.";
+}
+/* Are-you-sure before a preset overrides an existing household.
+   Editing the age/sex rows never shows this — only presets do. */
+function householdConfirmHTML(){
+  if(!pendingHouseholdPreset||!state.people.length) return "";
+  return '<div class="wiz-confirm" role="alertdialog" '+
+    'aria-label="Replace household?">'+
+    '<p class="wiz-confirm-text">'+householdConfirmTextHTML()+"</p>"+
+    '<div class="row">'+
+    '<button type="button" class="btn secondary" '+
+      'data-action="household-keep-current">Keep current</button>'+
+    '<button type="button" class="btn replace" '+
+      'data-action="household-replace-confirm">Replace</button>'+
+    "</div></div>";
+}
+/* The one place a preset writes state.people — reached directly
+   only from an empty household, otherwise via Replace above. */
+function applyHouseholdPreset(key){
+  var preset=HOUSEHOLD_PRESETS[key]||HOUSEHOLD_PRESETS.one;
+  state.people=preset.people.map(function(pp){
+    return {id:uid++,label:pp[0],age:pp[1],sex:pp[2],
+      activity:"moderate",kcalOverride:null};
+  });
+  state.topUp=null; WIZ_UI=null;
+  var inWizard=SETUP_POPUP_OPEN||state.tab==="wizard";
+  /* In the wizard the editable rows appearing is the feedback;
+     a toast would cover Next. On Home, point at Edit ages. */
+  if(!inWizard) toast("Household added — ages are editable with Edit ages.");
+  render(true);
+  if(inWizard){
+    var scope=SETUP_POPUP_OPEN
+      ? document.getElementById("setup-overlay") : document;
+    var peopleEl=scope?scope.querySelector(".wiz-people"):null;
+    if(peopleEl) peopleEl.scrollIntoView({block:"nearest"});
+  }
+}
 function wizardHouseholdHTML(){
-  var current=state.people.length
+  var intro=state.people.length
     ? '<p style="margin-top:0">Adjust each person below — age and sex update '+
-      'your needs right away. Or tap a preset to start over.</p>'
+      'your needs right away. Or tap a preset to start over; '+
+      "we'll ask before replacing your household.</p>"
     : '<p class="dim" style="margin-top:0">Pick the closest match — then adjust '+
       "each person's age and sex right here.</p>";
-  return current+
+  return currentHouseholdHTML()+householdConfirmHTML()+intro+
     '<div class="preset-row" role="group" aria-label="Household presets">'+
     '<button type="button" data-action="preset-household" data-preset="one">1 adult<small>age 35</small></button>'+
     '<button type="button" data-action="preset-household" data-preset="two">2 adults<small>35 · 35</small></button>'+
@@ -6560,12 +6658,14 @@ function mealEditHTML(){
     'so the plan sizes what you\'ll actually buy. Dietary and cooking swaps still apply on top.</p></div>';
 }
 function returnFromSetup(){
+  pendingHouseholdPreset=null;
   var r=wizardBackTarget();
   state.tab=r.tab||"home";
   if(r.moreSection) state.moreSection=r.moreSection;
   render();window.scrollTo(0,0);
 }
 function openWizard(){
+  pendingHouseholdPreset=null;
   var d=wizardDraft();
   if(d.done){d.done=false;d.step=state.people.length&&state.goalPicked?3:1;}
   else if(!wizardInProgress())
@@ -6650,6 +6750,7 @@ function closeSetupPopup(){
   document.removeEventListener("keydown", setupPopupKeydown);
 }
 function skipSetupPopup(){
+  pendingHouseholdPreset=null;
   markSetupPopupSeen();
   closeSetupPopup();
   state.tab = "home";
@@ -6826,6 +6927,7 @@ function handleSetupAction(action,btn){
     return true;
   }
   if(action==="wizard-back"){
+    pendingHouseholdPreset=null;
     d=wizardDraft();
     if(SETUP_POPUP_OPEN&&d.step===1){
       SETUP_POPUP_WELCOME=true;render();return true;
@@ -6834,6 +6936,7 @@ function handleSetupAction(action,btn){
     render();window.scrollTo(0,0);return true;
   }
   if(action==="wizard-goto-step"){
+    pendingHouseholdPreset=null;
     d=wizardDraft();d.step=Number(btn.getAttribute("data-step"))||3;
     render();window.scrollTo(0,0);return true;
   }
@@ -6848,6 +6951,7 @@ function handleSetupAction(action,btn){
     render();window.scrollTo(0,0);return true;
   }
   if(action==="wizard-next"){
+    pendingHouseholdPreset=null;
     d=wizardDraft();
     if(d.step===1&&!state.people.length){toast("Pick a household first.");return true;}
     if(d.step===2) state.goalPicked=true;
@@ -6898,21 +7002,27 @@ function handleSetupAction(action,btn){
       state.people.push({id:uid++,label:"",age:35,sex:"female",
         activity:"moderate",kcalOverride:null});
       state.showHouseholdPeople=true;
-    }else if(action==="wiz-remove-person")
+    }else if(action==="wiz-remove-person"){
       state.people=state.people.filter(function(x){return x.id!==wid;});
+      if(!state.people.length) pendingHouseholdPreset=null;
+    }
     pendingSuggestion=null;state.topUp=null;WIZ_UI=null;
     render(true);
     /* Re-render replaces the tapped control — put focus back on its
        twin so repeated stepper taps / keyboard use keep working. */
     var twin=null;
+    var twinScope=SETUP_POPUP_OPEN
+      ? document.getElementById("setup-overlay") : document;
     if(action==="wiz-age-step"||action==="wiz-person-sex")
-      twin=document.querySelector('[data-action="'+action+'"][data-id="'+wid+'"]'+
+      twin=twinScope?twinScope.querySelector(
+        '[data-action="'+action+'"][data-id="'+wid+'"]'+
         (action==="wiz-age-step"
           ? '[data-d="'+btn.getAttribute("data-d")+'"]'
-          : '[data-sex="'+btn.getAttribute("data-sex")+'"]'));
+          : '[data-sex="'+btn.getAttribute("data-sex")+'"]')):null;
     else
-      twin=document.querySelector('[data-action="wiz-add-person"]')||
-        document.querySelector('[data-action="preset-household"]');
+      twin=twinScope?(twinScope.querySelector(
+        '[data-action="wiz-add-person"]')||
+        twinScope.querySelector('[data-action="preset-household"]')):null;
     if(twin) twin.focus({preventScroll:true});
     return true;
   }
@@ -7131,6 +7241,14 @@ function handleSetupInput(t){
       if(kcalEl) kcalEl.textContent=fmt(E.personKcal(ip))+" kcal/day";
       var sumEl=document.getElementById("wiz-people-summary");
       if(sumEl) sumEl.innerHTML=wizPeopleSummaryHTML();
+      /* Keep the current-household panel (and any pending replace
+         confirmation) in step with the typed age, no re-render. */
+      document.querySelectorAll(".wiz-current").forEach(function(el){
+        el.innerHTML=currentHouseholdInnerHTML();
+      });
+      document.querySelectorAll(".wiz-confirm-text").forEach(function(el){
+        el.innerHTML=householdConfirmTextHTML();
+      });
     }
     return true;
   }
@@ -7288,26 +7406,38 @@ document.addEventListener("click",function(ev){
     state.pantrySection=btn.getAttribute("data-section")==="freezer"?"freezer":"have";
     state.tab="pantry"; pendingSuggestion=null; render(true);
   }else if(action==="preset-household"){
-    var presets={
-      one:[["Adult",35,"female"]],
-      two:[["Adult 1",35,"female"],["Adult 2",35,"male"]],
-      family:[["Adult 1",35,"female"],["Adult 2",35,"male"],["Child 1",10,"female"],["Child 2",6,"female"]],
-      family6:[["Adult 1",35,"female"],["Adult 2",35,"male"],["Child 1",10,"female"],["Child 2",8,"male"],["Child 3",6,"female"],["Child 4",4,"male"]]
-    };
-    var chosen=presets[btn.getAttribute("data-preset")]||presets.one;
-    state.people=chosen.map(function(pp){
-      return {id:uid++,label:pp[0],age:pp[1],sex:pp[2],activity:"moderate",kcalOverride:null};
-    });
-    state.topUp=null; WIZ_UI=null;
-    var inWizard=SETUP_POPUP_OPEN||state.tab==="wizard";
-    /* In the wizard the editable rows appearing is the feedback;
-       a toast would cover Next. On Home, point at Edit ages. */
-    if(!inWizard) toast("Household added — ages are editable with Edit ages.");
-    render(true);
-    if(inWizard){
-      var peopleEl=document.querySelector(".wiz-people");
-      if(peopleEl) peopleEl.scrollIntoView({block:"nearest"});
+    var presetKey=btn.getAttribute("data-preset");
+    if(state.people.length){
+      /* Never override an existing household on one tap: arm the
+         confirmation and leave state.people untouched until the
+         user taps Replace. (Empty household: applies at once.) */
+      pendingHouseholdPreset=HOUSEHOLD_PRESETS[presetKey]?presetKey:"one";
+      render(true);
+      var scope=SETUP_POPUP_OPEN
+        ? document.getElementById("setup-overlay") : document;
+      var confirmEl=scope?scope.querySelector(".wiz-confirm"):null;
+      if(confirmEl) confirmEl.scrollIntoView({block:"nearest"});
+      var keepBtn=scope?scope.querySelector(
+        '[data-action="household-keep-current"]'):null;
+      if(keepBtn) keepBtn.focus({preventScroll:true});
+    }else{
+      pendingHouseholdPreset=null;
+      applyHouseholdPreset(presetKey);
     }
+  }else if(action==="household-keep-current"){
+    var keptPreset=pendingHouseholdPreset;
+    pendingHouseholdPreset=null;
+    render(true);
+    var keepScope=SETUP_POPUP_OPEN
+      ? document.getElementById("setup-overlay") : document;
+    var presetBtn=keepScope?keepScope.querySelector(
+      '[data-action="preset-household"][data-preset="'+keptPreset+'"]'):null;
+    if(presetBtn) presetBtn.focus({preventScroll:true});
+  }else if(action==="household-replace-confirm"){
+    var replaceKey=pendingHouseholdPreset;
+    pendingHouseholdPreset=null;
+    if(replaceKey) applyHouseholdPreset(replaceKey);
+    else render(true);
   }else if(action==="confirm-goal"){
     state.goalPicked=true; render(true);
   }else if(action==="edit-goal"){
