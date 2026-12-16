@@ -189,7 +189,7 @@ ul.tight li,ol.tight li{margin:5px 0}
   display:inline-flex;align-items:center;
 }
 .toast{
-  position:fixed;left:50%;transform:translateX(-50%);z-index:60;
+  position:fixed;left:50%;transform:translateX(-50%);z-index:95;
   bottom:calc(var(--tabbar-h) + 16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-weight:600;
   max-width:min(92vw,480px);text-align:center;box-shadow:0 6px 24px rgba(20,33,61,.35);
@@ -364,6 +364,43 @@ details.plan-details{padding:4px 16px}
 details.plan-details>summary{font-size:18px;min-height:52px}
 details.plan-details .slot-head{margin:16px 0 2px;font-size:19px;font-weight:800}
 @media(max-width:480px){.meal-chip{flex-basis:100%}.goal-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* First-launch setup popup: meal wizard as a modal sheet over Home.
+   Header + footer stay put; only the question area scrolls, so
+   Back / Next / Skip to main page are always in reach. */
+.setup-overlay{z-index:82}
+.setup-sheet{display:flex;flex-direction:column;overflow:hidden;padding:0;
+  height:min(92dvh,860px)}
+.setup-head{flex:none;display:flex;align-items:flex-start;gap:10px;
+  padding:16px 16px 0}
+.setup-head-text{flex:1;min-width:0}
+.setup-kicker{margin:2px 0 0;font-size:13px;font-weight:800;color:var(--purple);
+  text-transform:uppercase;letter-spacing:.06em}
+.setup-head .wiz-dots{margin:8px 0 0}
+.setup-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:6px 16px 16px}
+.setup-body h2.setup-q{font-size:24px;line-height:1.2;letter-spacing:-.01em;
+  margin:8px 0 10px;outline:none}
+.setup-body .card{margin-bottom:0}
+.setup-foot{flex:none;border-top:1px solid var(--line);background:#fff;
+  padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.setup-foot .wiz-nav{margin:0}
+.setup-skip-main{width:100%;min-height:50px;margin-top:8px;font-size:16px;
+  background:#eef2f9;color:var(--ink);border:1.5px solid var(--line)}
+.setup-welcome-icons{display:flex;gap:10px;margin:14px 0 4px}
+.setup-welcome-icons .meal-ico{width:52px;height:52px;border-radius:15px}
+.setup-welcome-icons .meal-ico svg{width:28px;height:28px}
+.setup-points{list-style:none;margin:14px 0 0;padding:0}
+.setup-points li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;
+  font-size:16px}
+.setup-points .dot{margin-top:8px;width:11px;height:11px}
+.setup-sheet .preset-row{flex-wrap:wrap}
+.setup-sheet .preset-row button{flex:1 1 42%;min-height:62px;font-size:16px}
+.setup-sheet .meal-chip{min-height:62px}
+@media(max-width:480px){
+  .setup-sheet{height:94dvh}
+  .setup-body h2.setup-q{font-size:22px}
+}
 @media(max-width:480px){.tabbar button{font-size:10px;padding:6px 0 4px}.tabbar button svg{width:23px;height:23px}}
 @media print{
   .tabbar,.toast,.no-print,.scan-overlay{display:none!important}
@@ -1013,12 +1050,18 @@ var state = {
   pantrySection: "have", goalPicked: false, setupOpen: false, showAllGaps: false,
   notify: null, chatLog: [], water: null,
   myMeals: [], mealPrefs: null, wizardDraft: null, setupReturn: null,
+  setupPopupSeen: false, setupPopupStarted: false,
   importText: "", notice: ""
 };
 /* Transient quantity-adjuster state for a tapped suggestion. Deliberately
    kept out of `state` so it is never exported or synced: nothing is added
    to any list until the user confirms in the adjuster. */
 var pendingSuggestion = null;
+/* First-launch setup popup (transient presentation state; whether it
+   was dismissed/completed lives in state so it exports, syncs, and
+   therefore never auto-pops again for a returning household). */
+var SETUP_POPUP_OPEN = false, SETUP_POPUP_WELCOME = false;
+var SETUP_POPUP_CHECKED = false, SETUP_POPUP_STEPKEY = null;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -6073,7 +6116,7 @@ function wizardMealPickHTML(slot){
     '<div class="meal-chips">'+chips+myChips+"</div>"+
     '<div class="row" style="margin-top:12px">'+
     '<button type="button" class="btn secondary small-btn" data-action="wizard-popular" data-slot="'+slot+'">Pick popular for me</button>'+
-    '<button type="button" class="btn ghost small-btn" data-action="meal-add-custom" data-slot="'+slot+'">+ Add my own '+slotLabel(slot).toLowerCase()+'</button></div>'+
+    (SETUP_POPUP_OPEN?"":'<button type="button" class="btn ghost small-btn" data-action="meal-add-custom" data-slot="'+slot+'">+ Add my own '+slotLabel(slot).toLowerCase()+'</button>')+"</div>"+
     '<p class="dim small" style="margin-bottom:0">'+d[slot].length+" selected"+
     (d[slot].length===0?" — or skip this meal and add it later.":"")+"</p>";
 }
@@ -6472,11 +6515,225 @@ function addRowsToList(rows,dest){
   });
   return added;
 }
+
+/* ---------- First-launch setup popup ----------
+   On a truly empty first launch (nothing entered, popup never
+   dismissed or completed) the meal wizard opens by itself as a
+   modal over Home: welcome, the same 7 questions, simple result.
+   "Skip to main page" (and the X) are on every screen; skipping or
+   completing is remembered in state.setupPopupSeen, which travels
+   with export / device storage / account sync, so it never
+   auto-pops again. The wizard stays available under
+   More > Meal setup. Returning households with any data never
+   see it; a popup interrupted mid-flow resumes where it left off. */
+var SETUP_POPUP_FLAG = "daysready-setup-popup-seen";
+function setupPopupFlagged(){
+  try{ return localStorage.getItem(SETUP_POPUP_FLAG)==="1"; }catch(e){ return false; }
+}
+function markSetupPopupSeen(){
+  state.setupPopupSeen = true;
+  state.setupPopupStarted = false;
+  try{ localStorage.setItem(SETUP_POPUP_FLAG,"1"); }catch(e){}
+}
+function clearSetupPopupSeen(){
+  state.setupPopupSeen = false;
+  state.setupPopupStarted = false;
+  try{ localStorage.removeItem(SETUP_POPUP_FLAG); }catch(e){}
+}
+function hasAnyData(){
+  var w = waterState(), d = state.wizardDraft, p = state.mealPrefs;
+  return state.people.length>0 || state.items.length>0 ||
+    w.containers.length>0 || w.purification.length>0 ||
+    state.customFoods.length>0 || myMeals().length>0 ||
+    state.goalPicked || state.freezerCuFt!=null ||
+    !!(d && (d.done || (d.breakfast||[]).length ||
+             (d.lunch||[]).length || (d.dinner||[]).length)) ||
+    !!(p && (p.vegetarian || p.glutenFree || p.dairyFree ||
+             p.pickyKids || p.allergies ||
+             (p.cooking && p.cooking!=="gas")));
+}
+function maybeOpenSetupPopup(){
+  if(state.setupPopupSeen || setupPopupFlagged()){
+    state.setupPopupSeen = true;
+    return;
+  }
+  var d = state.wizardDraft;
+  if(d && d.done){ markSetupPopupSeen(); return; }
+  /* Fresh empty launch pops; an interrupted popup resumes; any
+     other existing data means a returning household — no popup. */
+  if(!state.setupPopupStarted && hasAnyData()){
+    markSetupPopupSeen();
+    return;
+  }
+  state.setupPopupStarted = true;
+  SETUP_POPUP_OPEN = true;
+  /* Welcome only before anything is answered; a resumed popup
+     lands back on its question. */
+  SETUP_POPUP_WELCOME = !state.people.length &&
+    (!d || (d.step<=1 && !wizardSelectedCount()));
+  if(SETUP_POPUP_WELCOME) wizardDraft().step = 1;
+}
+function closeSetupPopup(){
+  SETUP_POPUP_OPEN = false;
+  SETUP_POPUP_WELCOME = false;
+  SETUP_POPUP_STEPKEY = null;
+  var overlay = document.getElementById("setup-overlay");
+  if(overlay) overlay.remove();
+  if(!scanOverlayEl()) document.body.style.overflow = "";
+  document.removeEventListener("keydown", setupPopupKeydown);
+}
+function skipSetupPopup(){
+  markSetupPopupSeen();
+  closeSetupPopup();
+  state.tab = "home";
+  render();
+  window.scrollTo(0,0);
+  toast("No problem — meal setup is under More > Meal setup anytime.");
+}
+function setupPopupKeydown(ev){
+  if(!SETUP_POPUP_OPEN) return;
+  if(ev.key==="Escape"){ skipSetupPopup(); return; }
+  if(ev.key!=="Tab") return;
+  var overlay = document.getElementById("setup-overlay");
+  if(!overlay) return;
+  var focusables = overlay.querySelectorAll(
+    "button:not([disabled]),input,select,textarea,summary,[tabindex='-1']");
+  if(!focusables.length) return;
+  var first = focusables[0], last = focusables[focusables.length-1];
+  if(ev.shiftKey && document.activeElement===first){
+    ev.preventDefault(); last.focus();
+  }else if(!ev.shiftKey && document.activeElement===last){
+    ev.preventDefault(); first.focus();
+  }
+}
+function setupDotsHTML(step){
+  var dots = "";
+  for(var i=1;i<=7;i++)
+    dots += '<span class="dot '+(step>i?"done":step===i?"now":"")+'"></span>';
+  var label = step===0 ? "About 2 minutes"
+    : step>=8 ? "Your plan" : "Step "+step+" of 7";
+  return '<div class="wiz-dots" role="progressbar" aria-label="Meal setup progress" '+
+    'aria-valuemin="0" aria-valuemax="7" aria-valuenow="'+Math.min(7,step)+'">'+
+    dots+'<span class="wiz-step-lbl">'+label+"</span></div>";
+}
+function setupWelcomeHTML(){
+  return '<div class="setup-welcome-icons" aria-hidden="true">'+
+    '<span class="meal-ico" style="background:#ef6c00">'+ICONS.sun+"</span>"+
+    '<span class="meal-ico" style="background:#00897b">'+ICONS.bowl+"</span>"+
+    '<span class="meal-ico" style="background:#3949ab">'+ICONS.moon+"</span></div>"+
+    '<h2 class="setup-q" tabindex="-1" data-setup-heading>Welcome to DaysReady</h2>'+
+    '<p style="margin:0">How many days is your household covered? '+
+    'Tell us who is eating and what you typically eat for breakfast, '+
+    'lunch and dinner, and we turn those meals into a storage '+
+    'shopping list sized for your household — with the nutrition '+
+    'gaps filled in.</p>'+
+    '<ul class="setup-points">'+
+    '<li><span class="dot" style="background:var(--blue)"></span>'+
+    '<span><strong>7 quick questions</strong> — about 2 minutes, big tap targets, no typing required.</span></li>'+
+    '<li><span class="dot" style="background:var(--purple)"></span>'+
+    '<span><strong>Store what you eat.</strong> Fresh ingredients are swapped for versions that keep.</span></li>'+
+    '<li><span class="dot" style="background:var(--teal)"></span>'+
+    '<span><strong>Skip anytime.</strong> Nothing is added until you approve the list at the end.</span></li>'+
+    "</ul>";
+}
+function setupPopupHTML(){
+  var d = wizardDraft();
+  var step = SETUP_POPUP_WELCOME ? 0 : d.step;
+  var titles = {1:"Who's eating?",2:"How long should it last?",
+    3:"What do you typically eat for breakfast?",
+    4:"What do you typically eat for lunch?",
+    5:"What do you typically eat for dinner?",
+    6:"Any dietary needs?",7:"If the power's out, how will you cook?"};
+  var body, foot = "";
+  if(step===0){
+    body = setupWelcomeHTML();
+    foot = '<div class="row wiz-nav">'+
+      '<button type="button" class="btn purple wiz-next" data-action="setup-popup-start">Start meal setup ›</button></div>';
+  }else if(step>=8){
+    body = wizardResultsHTML();
+    foot = '<div class="row wiz-nav">'+
+      '<button type="button" class="btn secondary" data-action="wizard-back">‹ Back to questions</button></div>';
+  }else{
+    var inner = "";
+    if(step===1) inner = wizardHouseholdHTML();
+    else if(step===2) inner = wizardGoalHTML();
+    else if(step>=3 && step<=5)
+      inner = wizardMealPickHTML(["breakfast","lunch","dinner"][step-3]);
+    else if(step===6) inner = wizardDietaryHTML();
+    else if(step===7) inner = wizardCookingHTML();
+    body = '<h2 class="setup-q" tabindex="-1" data-setup-heading>'+titles[step]+'</h2>'+
+      '<div class="card">'+inner+"</div>";
+    var canNext = step!==1 || state.people.length>0;
+    foot = '<div class="row wiz-nav">'+
+      '<button type="button" class="btn secondary" data-action="wizard-back">‹ Back</button>'+
+      (step>=3
+        ? '<button type="button" class="btn ghost" data-action="wizard-skip">Skip this one</button>'
+        : "")+
+      '<button type="button" class="btn purple wiz-next" data-action="wizard-next"'+
+      (canNext?"":" disabled")+">"+
+      (step===7?"See my plan ›":"Next ›")+"</button></div>";
+  }
+  foot += '<button type="button" class="btn setup-skip-main" '+
+    'data-action="setup-popup-skip">Skip to main page</button>';
+  return '<div class="scan-sheet setup-sheet" role="document">'+
+    '<div class="setup-head"><div class="setup-head-text">'+
+    '<p class="setup-kicker">Meal setup</p>'+setupDotsHTML(step)+"</div>"+
+    '<button type="button" class="scan-close" data-action="setup-popup-skip" '+
+    'aria-label="Close meal setup and go to the main page">✕</button></div>'+
+    '<div class="setup-body" id="setup-body">'+body+"</div>"+
+    '<div class="setup-foot">'+foot+"</div></div>";
+}
+/* Keep the overlay in step with render(): created on first launch,
+   updated on every answer, removed once dismissed/completed (or if
+   synced/imported data arrives underneath it). */
+function syncSetupPopup(keepScroll){
+  if(!SETUP_POPUP_CHECKED){
+    SETUP_POPUP_CHECKED = true;
+    maybeOpenSetupPopup();
+  }
+  if(SETUP_POPUP_OPEN && state.setupPopupSeen) closeSetupPopup();
+  if(!SETUP_POPUP_OPEN) return;
+  var overlay = document.getElementById("setup-overlay");
+  var prevBody = document.getElementById("setup-body");
+  var prevScroll = prevBody ? prevBody.scrollTop : 0;
+  if(!overlay){
+    overlay = document.createElement("div");
+    overlay.id = "setup-overlay";
+    overlay.className = "scan-overlay setup-overlay";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label","Meal setup");
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown", setupPopupKeydown);
+  }
+  document.body.style.overflow = "hidden";
+  overlay.innerHTML = setupPopupHTML();
+  var bodyEl = document.getElementById("setup-body");
+  if(bodyEl && keepScroll) bodyEl.scrollTop = prevScroll;
+  var stepKey = SETUP_POPUP_WELCOME ? "welcome" : "step-"+wizardDraft().step;
+  if(stepKey!==SETUP_POPUP_STEPKEY){
+    SETUP_POPUP_STEPKEY = stepKey;
+    var heading = overlay.querySelector("[data-setup-heading]") ||
+      overlay.querySelector(".setup-body h1, .setup-body h2");
+    if(heading){
+      if(!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex","-1");
+      heading.focus({preventScroll:true});
+    }
+  }
+}
+
 /* ---------- Actions ---------- */
 function handleSetupAction(action,btn){
   var d;
+  if(action==="setup-popup-start"){
+    SETUP_POPUP_WELCOME=false;
+    wizardDraft().step=Math.max(1,wizardDraft().step);
+    render();return true;
+  }
+  if(action==="setup-popup-skip"){skipSetupPopup();return true;}
   if(action==="open-wizard"){openWizard();return true;}
   if(action==="open-kits"){
+    if(SETUP_POPUP_OPEN){markSetupPopupSeen();closeSetupPopup();}
     if(state.tab!=="kit"&&state.tab!=="kits")
       state.setupReturn={tab:state.tab,moreSection:state.moreSection};
     state.tab="kits";render();window.scrollTo(0,0);return true;
@@ -6502,7 +6759,11 @@ function handleSetupAction(action,btn){
     return true;
   }
   if(action==="wizard-back"){
-    d=wizardDraft();d.step=Math.max(1,d.step-1);
+    d=wizardDraft();
+    if(SETUP_POPUP_OPEN&&d.step===1){
+      SETUP_POPUP_WELCOME=true;render();return true;
+    }
+    d.step=Math.max(1,d.step-1);
     render();window.scrollTo(0,0);return true;
   }
   if(action==="wizard-goto-step"){
@@ -6591,6 +6852,8 @@ function handleSetupAction(action,btn){
       householdDailyKcal();
     var added=addRowsToList(rows,ui3.dest);
     wizardDraft().done=true;
+    markSetupPopupSeen();
+    if(SETUP_POPUP_OPEN) closeSetupPopup();
     state.goalPicked=true;state.topUp=null;
     toast("Added "+added+" item(s) to your "+destName(ui3.dest)+
       " — about "+fmt(daysAdded,1)+" days of food.");
@@ -6798,6 +7061,7 @@ function render(keepScroll){
   renderTabbar();
   if(keepScroll) window.scrollTo(0,y);
   maybeNotifyBrowser();
+  syncSetupPopup(keepScroll);
 }
 function exportObject(){
   return {app:"emergency-food-calculator",version:4,exportedAt:new Date().toISOString(),
@@ -6806,7 +7070,9 @@ function exportObject(){
     freezerCuFt:state.freezerCuFt,notify:notifySettings(),chatLog:state.chatLog||[],
     showHouseholdPeople:state.showHouseholdPeople,
     customFoods:state.customFoods,priceOverrides:state.priceOverrides,checks:state.checks,
-    myMeals:myMeals(),mealPrefs:mealPrefs(),wizardDraft:wizardDraft()};
+    myMeals:myMeals(),mealPrefs:mealPrefs(),wizardDraft:wizardDraft(),
+    setupPopupSeen:state.setupPopupSeen,
+    setupPopupStarted:state.setupPopupStarted};
 }
 function importObject(obj){
   if(!obj||obj.app!=="emergency-food-calculator"||!Array.isArray(obj.items))
@@ -6843,6 +7109,13 @@ function importObject(obj){
   state.topUp=null;
   state.goalPicked=state.people.length>0;
   state.setupOpen=false; state.showAllGaps=false; state.pantrySection="have";
+  /* First-launch popup: older backups have no flag — any existing
+     data means a returning household, which never sees the popup.
+     A backup caught mid-popup resumes it on next launch. */
+  state.setupPopupSeen=obj.setupPopupSeen===true;
+  state.setupPopupStarted=obj.setupPopupStarted===true&&!state.setupPopupSeen;
+  if(!state.setupPopupSeen&&!state.setupPopupStarted&&hasAnyData())
+    state.setupPopupSeen=true;
   var maxId=0;
   state.people.concat(state.items).concat(state.customFoods).concat(state.myMeals)
     .concat(state.water.containers).concat(state.water.purification).forEach(function(r){
@@ -7282,6 +7555,7 @@ document.addEventListener("click",function(ev){
       state.goalPicked=false;state.setupOpen=false;state.showAllGaps=false;state.pantrySection="have";
       state.chatLog=[];state.water=defaultWater();pendingWater=null;
       state.myMeals=[];state.mealPrefs=null;state.wizardDraft=null;
+      clearSetupPopupSeen();
       WIZ_UI=null;KIT_UI=null;MEAL_EDIT=null;
       toast("Cleared. Starting empty."); render(); window.scrollTo(0,0);
     }else{
