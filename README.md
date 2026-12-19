@@ -22,3 +22,6 @@ Average prices are planning estimates, not live store quotes.
 
 ## FAQ
 [How many days of food and water should you have?](faq.html) — 3 days to start, build toward 2 weeks; water and food per person, no-cook foods, and fridge/freezer times without power.
+
+## License
+Copyright © 2026 Andrew M. Deleeuw IV. All rights reserved. See [LICENSE](LICENSE). The hosted app is free for personal household preparedness planning; the code and content are proprietary.
