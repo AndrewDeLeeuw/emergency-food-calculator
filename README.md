@@ -19,3 +19,6 @@ Export/import a JSON backup from **More > Install & data** to move devices.
 3. Launch from the home-screen icon — full-screen, works offline after first load.
 
 Average prices are planning estimates, not live store quotes.
+
+## FAQ
+[How many days of food and water should you have?](faq.html) — 3 days to start, build toward 2 weeks; water and food per person, no-cook foods, and fridge/freezer times without power.

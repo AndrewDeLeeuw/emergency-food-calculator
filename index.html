@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#14181d" />
+<meta name="theme-color" content="#10151b" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -589,6 +589,73 @@ a,button.linklike{color:var(--olive-bright)}
   body.printing-binder .binder-doc{position:absolute;left:0;right:0;top:0}
   @page{margin:16mm;@bottom-center{content:"DaysReady Binder · Page " counter(page) " of " counter(pages);font-size:10px;color:#555}}
 }
+
+/* ---- Readability pass (Dec 19, 2026): clearer layers, stronger contrast.
+   Keeps the modern tactical identity; fixes dark-on-dark blending and
+   legacy white surfaces that carried light text. ---- */
+:root{
+  --bg:#10151b; --card:#1f2933; --ink:#f7f9f4; --dim:#c7d2c9; --line:#526474;
+  --olive:#8fae57; --olive-dark:#5f7038; --olive-bright:#c4e28a; --tan:#e6cf9e;
+  --blue:#b7d977; --orange:#f0b84a; --teal:#8fd0b2; --purple:#e6cf9e;
+  --pink:#ff9a8a; --green:#7ed492; --red:#ff8a7a; --amber:#f0b84a;
+  --radius:16px;
+}
+body{font-size:16.5px;line-height:1.5}
+a{color:#cdeaa0;text-underline-offset:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin:0 0 16px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.card h2{font-size:21px;color:#fff}
+.subtitle,.dim{color:var(--dim)}
+input,select,textarea{background:#0c1117;color:var(--ink);
+  border:1.5px solid #687b8c;border-radius:12px;min-height:48px}
+input::placeholder,textarea::placeholder{color:#9fb0a4;opacity:1}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(230,207,158,.55);outline-offset:1px;border-color:var(--tan)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.search{background-color:#0c1117;color:var(--ink)}
+.btn{background:var(--blue);color:#14200c;border:1px solid #d8f0a8;border-radius:14px;min-height:48px}
+.btn.secondary{background:#2d3b48;color:#fff;border:1px solid #5d7182}
+.btn.orange,.btn.teal,.btn.purple,.btn.pink{color:#1c1607}
+.btn.sky{background:#1b7fc1;color:#fff}
+.btn.ghost{color:#cdeaa0}
+.btn.danger-ghost{color:#ff9a8a}
+.seg{background:#141c24;border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{color:var(--dim);min-height:44px;border-radius:10px}
+.seg button[aria-pressed="true"]{background:var(--tan);color:#201806;box-shadow:none}
+.cat-chips button{background:#2a3642;color:var(--ink);border:1.5px solid #5d7182;min-height:42px}
+.cat-chips button[aria-pressed="true"]{background:var(--tan);border-color:var(--tan);color:#201806}
+.qty{border:1.5px solid #5d7182;background:#0c1117}
+.qty button{background:#2d3b48;color:#fff}
+.qty input{background:#0c1117;color:var(--ink)}
+.bar,.hero-bar{background:#0c1117;border:1px solid #3c4c5a}
+.hero-legend{color:var(--dim);font-size:14px}
+.stat{border:1px solid rgba(255,255,255,.35);border-radius:16px}
+.stat.blue{background:linear-gradient(135deg,#1976c9,#0d4f8a)}
+.stat.teal{background:linear-gradient(135deg,#0a8a7a,#065f56)}
+.stat.orange{background:linear-gradient(135deg,#e67e00,#b34d00)}
+.stat.purple{background:linear-gradient(135deg,#8e3bb5,#5e2578)}
+.stat.sky{background:linear-gradient(135deg,#1b8fd0,#0d5f8a)}
+.alert.install{background:#26351f;border-color:#7d9b52;color:var(--ink)}
+.alert.warn{background:#3a2f18;border-color:#c49a3f;color:var(--ink)}
+.empty{background:#18212a;border:1.5px dashed #687b8c;color:var(--dim)}
+.person{background:#273442;border:1px solid var(--line);border-radius:14px}
+.suggest button{background:#24382c;color:#c9f0d2;border:1.5px solid #5da873}
+.suggest button[aria-expanded="true"]{background:var(--green);color:#0f2415}
+.suggest-adjuster{background:#222f28;border:1.5px solid #7d9b52}
+.qty-chips button{background:#2a3642;color:var(--ink);border:1.5px solid #5d7182}
+.qty-chips button[aria-pressed="true"]{background:var(--blue);color:#14200c}
+.suggest-preview{background:#141c24;border:1px solid var(--line);color:var(--ink)}
+.tabbar{background:rgba(11,15,20,.98);border-top:2px solid var(--line)}
+.tabbar button{color:#b9c6bd;font-size:12px;font-weight:700;margin:4px 2px;border-radius:12px}
+.tabbar button[aria-current="page"]{color:#e2f5b8;background:rgba(143,174,87,.22)}
+.toast{background:#f2f5ec;color:#141a12;border:2px solid var(--tan)}
+.legal-safety{background:#3a2f18;border-color:#c49a3f}
+.footer{color:var(--dim);font-size:13.5px;line-height:1.6}
+.footer a{font-weight:700}
+#sb-bar{background:#1f2933 !important;border:1px solid var(--line) !important;color:var(--ink) !important;
+  border-radius:16px !important;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#sb-bar span{color:var(--dim) !important}
+#sb-bar input{background:#0c1117 !important;color:var(--ink) !important;border:1.5px solid #687b8c !important}
+
 </style>
 </head>
 <body>
@@ -2277,7 +2344,7 @@ function homeHTML(){
     topGapsHTML(cov)+
     setupCardHTML(cov)+
     '<p class="footer">Nutrition values are typical estimates per standard package. Always follow package dates and labels.<br>'+
-    'Estimates only — not medical or emergency advice. '+
+    'Estimates only — not medical or emergency advice.<br>'+     '<a href="faq.html">How many days of food and water should you have? FAQ ›</a><br>'+
     '<button type="button" class="linklike" data-action="goto-legal" data-target="legal-safety">Safety, Terms &amp; Privacy ›</button></p>';
 }
 
