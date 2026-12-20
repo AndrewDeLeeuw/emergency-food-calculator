@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#10151b" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#000000" />
+<script>
+(function(){try{
+  var m=localStorage.getItem("daysready-appearance")||"auto";
+  var dark=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  document.documentElement.setAttribute("data-appearance",m);
+  var tc=document.querySelector('meta[name="theme-color"]');
+  if(tc)tc.setAttribute("content",dark?"#000000":"#f2f2f7");
+}catch(e){}})();
+</script>
 <title>How many days of food and water should you have? | DaysReady</title>
 <meta name="description" content="Start with 3 days, build toward 2 weeks. How much food and water per person, what needs no cooking or fridge, and how to check how many days your household is actually covered. Free calculator, no sign-in to use." />
 <link rel="canonical" href="https://andrewdeleeuw.github.io/emergency-food-calculator/faq.html" />
@@ -18,31 +28,43 @@
 ]}
 </script>
 <style>
+  /* Apple-native (HIG), matching the calculator: iOS grouped
+     backgrounds, system colors, no borders or shadows.
+     Dark is the default; Auto/Light follow the choice saved
+     by the calculator (daysready-appearance). */
   :root{
-    --bg:#10151b; --card:#1f2933; --card-2:#273442; --ink:#f7f9f4;
-    --dim:#c7d2c9; --line:#526474; --accent:#b7d977; --accent-ink:#14200c;
-    --tan:#e6cf9e; --amber:#f0b84a; --radius:16px; color-scheme:dark;
+    --bg:#000; --card:#1c1c1e; --ink:#fff;
+    --dim:rgba(235,235,245,.6); --blue:#0a84ff; --orange:#ff9f0a;
+    --warn-bg:#2e2a17; --radius:12px; color-scheme:dark;
+  }
+  :root[data-theme="light"]{
+    --bg:#f2f2f7; --card:#fff; --ink:#000;
+    --dim:rgba(60,60,67,.6); --blue:#007aff; --orange:#ff9500;
+    --warn-bg:#fff4d6; color-scheme:light;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    font-size:17px;line-height:1.55}
+  body{margin:0;background:var(--bg);color:var(--ink);text-align:left;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    font-size:17px;line-height:1.4;letter-spacing:-.01em;
+    -webkit-font-smoothing:antialiased}
   .wrap{max-width:760px;margin:0 auto;padding:22px 16px 56px}
-  .brand{font-weight:800;letter-spacing:.02em;color:var(--tan);text-transform:uppercase;font-size:13px}
-  h1{font-size:34px;line-height:1.12;letter-spacing:-.02em;margin:8px 0 12px}
-  .lead{font-size:19px;color:var(--dim);margin:0 0 20px}
+  .brand{font-weight:600;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;font-size:13px}
+  h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+    font-size:34px;font-weight:700;line-height:1.12;letter-spacing:-.02em;margin:8px 0 12px}
+  .lead{font-size:17px;color:var(--dim);margin:0 0 20px}
   .lead strong{color:var(--ink)}
-  .cta{display:block;background:var(--accent);color:var(--accent-ink);font-weight:800;
-    text-decoration:none;text-align:center;padding:16px 18px;border-radius:14px;font-size:18px;margin:0 0 26px}
-  .cta:focus-visible,a:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
-  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px 18px 8px;margin:0 0 14px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-  section.warn{background:#332a18;border-color:#9a7b35}
-  h2{font-size:21px;line-height:1.25;margin:0 0 8px}
+  .cta{display:block;background:var(--blue);color:#fff;font-weight:600;
+    text-decoration:none;text-align:center;padding:14px 18px;border-radius:10px;font-size:17px;margin:0 0 24px}
+  .cta:active{opacity:.7}
+  .cta:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+  section{background:var(--card);border:0;border-radius:var(--radius);
+    padding:16px 16px 4px;margin:0 0 16px;box-shadow:none}
+  section.warn{background:var(--warn-bg)}
+  h2{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.25;margin:0 0 8px}
   p{margin:0 0 12px}
-  .dim{color:var(--dim)} .small{font-size:14px}
-  a{color:var(--accent)}
-  .back{display:inline-block;margin-top:8px;font-weight:700}
+  .dim{color:var(--dim)} .small{font-size:13px}
+  a{color:var(--blue);text-decoration:none}
+  .back{display:inline-block;margin-top:8px;font-weight:600}
 </style>
 </head>
 <body>
@@ -139,5 +161,16 @@
 
   <a class="back" href="./">← Back to the DaysReady calculator</a>
 </main>
+<script>
+(function(){try{
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(e){
+    var m=localStorage.getItem("daysready-appearance")||"auto";
+    if(m!=="auto")return;
+    document.documentElement.setAttribute("data-theme",e.matches?"dark":"light");
+    var tc=document.querySelector('meta[name="theme-color"]');
+    if(tc)tc.setAttribute("content",e.matches?"#000000":"#f2f2f7");
+  });
+}catch(e){}})();
+</script>
 </body>
 </html>
