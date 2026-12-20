@@ -1692,7 +1692,7 @@ function buildTopUp(daily,goalDays,current){
   var have = Object.assign({},current), chosen = new Map();
   var candidates = TOPUP_CANDIDATES.map(function(c){
     return {key:c[0],maxShare:c[1],food:foodByKey(c[0])};
-  }).filter(function(c){return c.food;});
+  }).filter(function(c){return c.food&&canCookFood(c.food);});
   for(var iter=0;iter<600;iter++){
     var remaining = E.NUTRIENT_KEYS.filter(function(k){
       return have[k] < need[k]*((k==="kcal"||k==="protein")?1:0.9);
@@ -2693,7 +2693,8 @@ function foodCardHTML(food){
     '<div class="food-head-main"><div class="spread"><span class="name">'+esc(food.name)+"</span></div>"+
     '<p class="dim small" style="margin:4px 0 0">'+esc(food.unitLabel)+" · "+foodShelfLabel(food)+
     (isSupplies?" · non-food supply (budget only, no nutrition)"
-      :" · "+fmt(per.kcal)+" kcal · "+fmt(per.protein)+"g protein")+"</p>"+
+      :" · "+fmt(per.kcal)+" kcal · "+fmt(per.protein)+"g protein")+
+    (cookNeedLabel(food)?" · "+cookNeedLabel(food):"")+"</p>" +
     priceLineHTML(food,null)+"</div></div>"+
     ((inPantry||inBuy||inFreezer)?'<p class="small" style="margin:4px 0 0">'+
       (inPantry?'<span class="chip" style="'+chipStyle("#7fa383")+'">Pantry: '+fmtQty(inPantry)+"</span> ":"")+
@@ -2752,6 +2753,7 @@ function foodsHTML(){
   var q=state.search.trim().toLowerCase();
   var list=allFoods().filter(function(f){
     if(state.category!=="All"&&f.category!==state.category) return false;
+    if(state.cookFilter&&!canCookFood(f)) return false;
     if(q&&f.name.toLowerCase().indexOf(q)===-1&&f.category.toLowerCase().indexOf(q)===-1&&
        (f.note||"").toLowerCase().indexOf(q)===-1) return false;
     return true;
@@ -2766,7 +2768,8 @@ function foodsHTML(){
     '<p class="subtitle">'+allFoods().length+" products</p>"+
     '<div class="card"><input class="search" type="search" placeholder="Search rice, salmon, mylar, vitamin…" '+
     'value="'+esc(state.search)+'" data-search aria-label="Search foods">'+
-    '<div class="cat-chips">'+chips+"</div>"+
+    '<div class="cat-chips"><button type="button" data-action="cook-filter" aria-pressed="'+
+    !!state.cookFilter+'">'+(state.cookFilter?"✓ ":"")+"Matches my cooking</button>"+chips+"</div>" +
     '<p class="dim small">Showing '+shown.length+" of "+list.length+" matching products.</p>"+
     (shown.length?shown.map(foodCardHTML).join(""):'<div class="empty">Nothing matches. Try a shorter search.</div>')+
     (list.length>shown.length
@@ -3066,7 +3069,11 @@ function mealsHTML(){
   var meals=E.planDay(pool,servings,state.mealSeed);
   var html='<div class="card"><div class="spread"><h2 style="margin:0">Cook from stock</h2>'+
     '<button type="button" class="btn secondary small-btn" data-action="another-day">Another day\'s meals</button></div>'+
-    '<p class="dim">From your pantry, freezer, and buy list — '+servings+" serving(s). Buy-list-only ingredients are flagged.</p>";
+    '<p class="dim">From your pantry, freezer, and buy list — '+servings+" serving(s). Buy-list-only ingredients are flagged.</p>"+
+    '<p class="dim small">Cooking: '+esc(cookingMethods().map(function(m){
+      var found=COOKING_METHODS.filter(function(x){return x[0]===m;})[0];
+      return found?found[1]:m;}).join(", "))+
+    (!hasHeat()?" — no-cook meals only. Change in More → Off-grid cooking.":"")+"</p>";
   if(!meals.length){
     html+='<div class="empty">Add a few staple foods to your pantry, freezer, or buy list (a grain, a protein, a produce item) and meals will appear here.</div></div>';
     return html;
@@ -3350,13 +3357,65 @@ try{
     if(appearanceMode()==="auto")applyAppearance("auto");
   });
 }catch(e){}
+
+/* ---------- Off-grid cooking capability ---------- */
+var COOKING_METHODS=[
+  ["nocook","No-cook only"],["camp","Camp stove"],["wood","Wood stove / fire"],
+  ["grill","Grill"],["solar","Solar oven"],["electric","Electric (solar/generator)"],
+  ["gas","Gas stove"]];
+function cookingMethods(){
+  var prefs=mealPrefs();
+  if(!Array.isArray(prefs.cookingMethods)||!prefs.cookingMethods.length)
+    prefs.cookingMethods=[prefs.cooking||"gas"];
+  return prefs.cookingMethods;
+}
+function hasHeat(){return cookingMethods().some(function(m){return m!=="nocook";});}
+function hasStove(){
+  return cookingMethods().some(function(m){
+    return ["camp","wood","grill","solar","electric","gas"].indexOf(m)!==-1;});
+}
+function foodCookNeed(food){
+  if(!food) return "nocook";
+  var cat=(food.category||"").toLowerCase(), name=(food.name+" "+food.key).toLowerCase();
+  if(/suppl|supplement|spice|seasoning/.test(cat)) return "none";
+  if(/frozen/.test(cat)||/^fz-/.test(food.key)) return "cook";
+  if(/freeze-dried|dehydrated.*(meal|entree)|instant|ramen|couscous|instant oats|oatmeal packet/.test(name)) return "hotwater";
+  if(/canned|ready|bar|jerky|nut|seed|dried fruit|raisin|dates|prunes|cracker|chip|peanut butter|almond butter|tuna|salmon|sardine|spam|uht|powdered milk|drink mix|juice|honey|jam|jelly|sugar|salt|oil|vinegar|condensed/.test(name)) return "nocook";
+  if(/rice|pasta|spaghetti|macaroni|noodle|bean|lentil|pea|flour|oat|quinoa|barley|bulgur|farro|millet|cornmeal|grits|pancake|biscuit mix|potato flake|powdered egg|tvp/.test(name)) return "cook";
+  if(/dehydrated|freeze/.test(cat)) return "hotwater";
+  return "nocook";
+}
+function canCookFood(food){
+  var need=foodCookNeed(food);
+  if(need==="none"||need==="nocook") return true;
+  if(need==="hotwater") return hasHeat();
+  return hasStove();
+}
+function cookNeedLabel(food){
+  return {none:"",nocook:"No-cook",hotwater:"Hot water",cook:"Needs cooking"}[foodCookNeed(food)];
+}
+function cookingHTML(){
+  var methods=cookingMethods();
+  var summary=!hasHeat()?"No-cook foods only in recommendations and recipes."
+    :hasStove()?"Recommendations and recipes can use full cooking."
+    :"Hot-water foods included; foods needing a stove are left out.";
+  return '<div class="card"><h2>Off-grid cooking</h2>'+
+    '<p class="dim small" style="margin:0 0 12px">What can you cook with if power is out? Recommendations and recipes match this.</p>'+
+    '<div class="cat-chips" role="group" aria-label="Off-grid cooking options">'+
+    COOKING_METHODS.map(function(m){
+      var on=methods.indexOf(m[0])!==-1;
+      return '<button type="button" data-action="cooking-method" data-method="'+m[0]+
+        '" aria-pressed="'+on+'">'+(on?"✓ ":"")+m[1]+"</button>";
+    }).join("")+"</div>"+
+    '<p class="dim small" style="margin:4px 0 0">'+summary+"</p></div>";
+}
 function moreHTML(){
   var groups=[
     ["Plan",[["setup","Plan from meals"],["preserve","Preserve"]]],
     ["Use & rotate",[["meals","Cook from stock"],["reminders","Reminders"],["binder","Binder"]]],
     ["Support & legal",[["support","Support"],["legal","Legal"],["data","Install"]]]
   ];
-  return '<h1 class="largetitle">More</h1>'+appearanceHTML()+'<div id="sb-slot"></div>'+
+  return '<h1 class="largetitle">More</h1>'+appearanceHTML()+'<div id="sb-slot"></div>'+cookingHTML()+
     groups.map(function(g){
       return '<div class="more-group"><p class="more-group-label">'+g[0]+'</p>'+
         '<div class="seg" role="group" aria-label="'+g[0]+' sections">'+
@@ -6294,10 +6353,11 @@ function allergyHit(food){
 function applyMealPrefs(ingredients){
   var prefs=mealPrefs();
   var stages=[];
-  if(prefs.cooking==="nocook")
+  var methods=cookingMethods();
+  if(!hasHeat())
     stages.push([NOCOOK_SWAP,"no-cook swap"]);
-  else if(prefs.cooking==="camp"||prefs.cooking==="grill")
-    stages.push([FUEL_SWAP,prefs.cooking==="camp"?"camp-stove fuel saver":"grill fuel saver"]);
+  else if(methods.length===1&&(methods[0]==="camp"||methods[0]==="grill"))
+    stages.push([FUEL_SWAP,methods[0]==="camp"?"camp-stove fuel saver":"grill fuel saver"]);
   if(prefs.vegetarian) stages.push([VEG_SWAP,"vegetarian swap"]);
   if(prefs.glutenFree) stages.push([GF_SWAP,"gluten-free swap"]);
   if(prefs.dairyFree) stages.push([DF_SWAP,"dairy-free swap"]);
@@ -8065,6 +8125,21 @@ document.addEventListener("click",function(ev){
     if(destTab==="freezer"){state.tab="pantry";state.pantrySection="freezer";}
     else state.tab=destTab;
     render(); window.scrollTo(0,0);
+  }else if(action==="cooking-method"){
+    var method=btn.getAttribute("data-method"), prefs=mealPrefs();
+    var methods=cookingMethods().slice(), idx=methods.indexOf(method);
+    if(method==="nocook") methods=["nocook"];
+    else{
+      methods=methods.filter(function(m){return m!=="nocook";});
+      if(idx===-1) methods.push(method); else methods.splice(methods.indexOf(method),1);
+      if(!methods.length) methods=["nocook"];
+    }
+    prefs.cookingMethods=methods;
+    prefs.cooking=methods.indexOf("nocook")!==-1&&methods.length===1?"nocook"
+      :methods.indexOf("camp")!==-1?"camp":methods.indexOf("grill")!==-1?"grill":"gas";
+    render(true);
+  }else if(action==="cook-filter"){
+    state.cookFilter=!state.cookFilter; state.showCount=60; render(true);
   }else if(action==="appearance"){
     var mode=btn.getAttribute("data-mode")||"auto";
     try{localStorage.setItem("daysready-appearance",mode);}catch(e){}
