@@ -1832,10 +1832,10 @@ function renderTabbar(){
   var pantryCount=state.items.filter(function(i){return i.status==="have"||i.status==="freezer";}).length;
   var buy=state.items.filter(function(i){return i.status==="buy";}).length;
   var waterCount=waterState().containers.filter(function(c){return c.status!=="buy";}).length;
-  var tabs=[["home","Home",ICONS.home,0],["foods","Foods",ICONS.foods,0],
-    ["pantry","Pantry",ICONS.pantry,pantryCount],
-    ["water","Water",ICONS.water,waterCount],
-    ["buy","Buy",ICONS.buy,buy],["more","More",ICONS.more,0]];
+  var tabs=[["home","Home",ICONS.home,0],
+    ["pantry","Pantry",ICONS.pantry,pantryCount],["foods","Foods",ICONS.foods,0],
+    ["buy","Buy",ICONS.buy,buy],["water","Water",ICONS.water,waterCount],
+    ["more","More",ICONS.more,0]];
   function tabBtn(t){
     var current=state.tab===t[0]||(t[0]==="pantry"&&state.tab==="freezer");
     return '<button type="button" data-action="tab" data-tab="'+t[0]+'"'+
@@ -1862,16 +1862,15 @@ function priceLineHTML(food,item){
       '<button class="btn ghost small-btn" type="button" data-action="cancel-price">Cancel</button></form>';
   }
   var detail="";
-  if(item&&info.price!=null) detail=" · line "+fmtMoney(info.price*item.quantity)+
-    (item.status==="buy"?" ("+fmtMoney(info.price*wholePackages(item.quantity))+" whole packages)":"");
+  if(item&&info.price!=null) detail=" · "+fmtMoney(info.price*item.quantity)+" total"+
+    (item.status==="buy"?" ("+fmtMoney(info.price*wholePackages(item.quantity))+" whole)":"");
   return '<p class="small" style="margin:4px 0 0">'+
     (info.price!=null
-      ? "<strong>"+(info.isOverride?"":"≈")+fmtMoney(info.price)+'</strong> <span class="dim">/ '+esc(unit)+
-        (info.isOverride?" (your price; average ≈"+(info.avgPrice!=null?fmtMoney(info.avgPrice):"—")+")"
-          : info.avgPrice!=null?" average":" (your price)")+detail+"</span>"
-      : '<span class="dim">No price set'+detail+"</span>")+
+      ? "<strong>"+(info.isOverride?"":"≈")+fmtMoney(info.price)+"</strong>"+
+        (detail?'<span class="dim">'+detail+"</span>":"")
+      : '<span class="dim">No price'+detail+"</span>")+
     ' <button type="button" class="btn ghost small-btn" data-action="edit-price" data-key="'+editKey+
-    '" aria-label="Edit price for '+esc(name)+'">Edit price</button></p>';
+    '" aria-label="Edit price for '+esc(name)+'">Edit</button></p>';
 }
 function expiryHTML(item){
   if(!item.expiry) return "";
@@ -2235,16 +2234,16 @@ function topGapsHTML(cov){
         '<span class="bold" style="color:'+tone+';font-size:18px">'+fmt(c.allPct)+'%</span></div>'+
         '<div class="bar" aria-hidden="true"><div style="width:'+Math.min(100,c.havePct)+'%;background:'+tone+'"></div>'+
         '<div style="width:'+Math.max(0,Math.min(100,c.allPct)-Math.min(100,c.havePct))+'%;background:'+tone+';opacity:.45"></div></div>'+
-        '<p class="dim small" style="margin:0">Lasts '+fmt(c.daysAll,c.daysAll<10?1:0)+' of '+state.goalDays+' days</p></div>';
+        '</div>';
     }).join("");
   }
-  return '<div class="card" id="gaps-card"><div class="spread"><h2 style="margin:0">Top nutrition gaps</h2>'+
+  return '<div class="card" id="gaps-card"><div class="spread"><h2 style="margin:0">Weakest nutrients</h2>'+
     (short.length?'<span class="chip" style="background:color-mix(in srgb,var(--red) 20%,#1e242b);color:var(--red)">'+
       cov.rows.filter(function(c){return c.allPct<100;}).length+' short</span>'
       :'<span class="chip" style="background:color-mix(in srgb,var(--green) 20%,#1e242b);color:var(--green)">Goal met</span>')+
     '</div>'+body+
     '<button type="button" class="btn secondary" style="width:100%;margin-top:12px" data-action="toggle-all-gaps" aria-expanded="'+
-    state.showAllGaps+'">'+(state.showAllGaps?"Hide all gaps":"All gaps & balanced top-up")+'</button></div>'+
+    state.showAllGaps+'">'+(state.showAllGaps?"Hide":"All gaps")+'</button></div>'+
     (state.showAllGaps?gapsHTML(cov):"");
 }
 function nextActionHTML(cov,kcalRow){
@@ -2268,7 +2267,7 @@ function nextActionHTML(cov,kcalRow){
 }
 function setupCardHTML(cov){
   var summary=state.people.length
-    ? state.people.length+(state.people.length===1?" person":" people")+" · "+fmt(cov.daily.kcal)+" kcal/day · goal "+state.goalDays+" days"
+    ? state.people.length+(state.people.length===1?" person":" people")+" · goal "+state.goalDays+" days"
     : "No household yet · goal "+state.goalDays+" days";
   return '<div class="card" id="setup-card"><div class="spread"><h2 style="margin:0">Household &amp; goal</h2>'+
     '<button type="button" class="btn secondary small-btn" data-action="toggle-setup" aria-expanded="'+state.setupOpen+'">'+
@@ -2694,32 +2693,29 @@ function inventoryRowHTML(item,isBuy){
   var status=item.status;
   var per=E.unitNutrition(item);
   var isSupplies=E.normalizeCategory(item.category,item.foodKey)===SUPPLIES;
-  return '<div class="food"><div class="spread"><span class="name">'+esc(item.name)+"</span>"+
+  return '<div class="food"><div class="food-head">'+foodPhotoHTML(item)+
+    '<div class="food-head-main"><div class="spread"><span class="name">'+esc(item.name)+"</span>"+
     '<span class="dim small">'+esc(item.unitLabel)+"</span></div>"+
     '<p class="dim small" style="margin:4px 0 0">'+
-    (isSupplies?"Non-food supply — counts toward budget only."
-      :fmt(per.kcal*item.quantity)+" kcal · "+fmt(per.protein*item.quantity)+" g protein total")+
-    (item.source?' · <span class="dim">from '+esc(item.source)+"</span>":"")+
-    (item.barcode?' · <span class="dim">barcode '+esc(item.barcode)+"</span>":"")+
-    (item.unknownNutrients&&item.unknownNutrients.length
-      ? ' · <span class="dim">some nutrients not estimated</span>':"")+
+    (isSupplies?"Supply — budget only"
+      :fmt(per.kcal*item.quantity)+" kcal · "+fmt(per.protein*item.quantity)+"g protein")+
     expiryHTML(item)+"</p>"+
-    priceLineHTML(null,item)+
+    priceLineHTML(null,item)+"</div></div>"+
     '<div class="row" style="margin-top:9px">'+
     '<span class="qty"><button type="button" data-action="item-step" data-id="'+item.id+'" data-d="-1" aria-label="Decrease quantity of '+esc(item.name)+'">−</button>'+
     '<input data-item-qty="'+item.id+'" inputmode="decimal" value="'+fmtQty(item.quantity)+'" aria-label="Quantity of '+esc(item.name)+'">'+
     '<button type="button" data-action="item-step" data-id="'+item.id+'" data-d="1" aria-label="Increase quantity of '+esc(item.name)+'">+</button></span>'+
     (status==="buy"
-      ? '<button type="button" class="btn teal" data-action="move-item" data-id="'+item.id+'" data-target="have">Bought it ✓ Pantry</button>'+
-        '<button type="button" class="btn sky" data-action="move-item" data-id="'+item.id+'" data-target="freezer">Bought it ✓ Freezer</button>'
+      ? '<button type="button" class="btn teal" data-action="move-item" data-id="'+item.id+'" data-target="have" aria-label="Bought it, move to pantry">Bought ✓</button>'+
+        '<button type="button" class="btn sky" data-action="move-item" data-id="'+item.id+'" data-target="freezer" aria-label="Bought it, move to freezer">Freezer ✓</button>'
       : status==="freezer"
-      ? '<button type="button" class="btn teal" data-action="move-item" data-id="'+item.id+'" data-target="have">Move to pantry</button>'+
-        '<button type="button" class="btn orange" data-action="move-item" data-id="'+item.id+'" data-target="buy">Need more → buy list</button>'
-      : '<button type="button" class="btn sky" data-action="move-item" data-id="'+item.id+'" data-target="freezer">Move to freezer</button>'+
-        '<button type="button" class="btn orange" data-action="move-item" data-id="'+item.id+'" data-target="buy">Need more → buy list</button>')+
-    '<button type="button" class="btn secondary" data-action="resize-item" data-id="'+item.id+'">Resize</button>'+
-    '<button type="button" class="btn danger-ghost" data-action="remove-item" data-id="'+item.id+'">Remove</button></div>'+
-    '<details class="optional"><summary>Details (optional) — '+(item.expiry?(status==="freezer"?"rotate-by ":"use-by ")+esc(item.expiry):"use-by date")+'</summary>'+
+      ? '<button type="button" class="btn teal" data-action="move-item" data-id="'+item.id+'" data-target="have">Pantry</button>'+
+        '<button type="button" class="btn orange" data-action="move-item" data-id="'+item.id+'" data-target="buy">Buy more</button>'
+      : '<button type="button" class="btn sky" data-action="move-item" data-id="'+item.id+'" data-target="freezer">Freezer</button>'+
+        '<button type="button" class="btn orange" data-action="move-item" data-id="'+item.id+'" data-target="buy">Buy more</button>')+
+    '<button type="button" class="btn secondary" data-action="resize-item" data-id="'+item.id+'">Size</button>'+
+    '<button type="button" class="btn danger-ghost" data-action="remove-item" data-id="'+item.id+'" aria-label="Remove '+esc(item.name)+'">✕</button></div>'+
+    '<details class="optional"><summary>'+(item.expiry?(status==="freezer"?"Rotate by ":"Use by ")+esc(item.expiry):"Use-by date")+'</summary>'+
     '<div class="row" style="margin-top:8px"><label class="field">'+(status==="freezer"?"Rotate-by date (label freeze date on package)":"Use-by / rotate-by date")+
     '<input type="date" aria-label="Use-by date for '+esc(item.name)+'" data-item-expiry="'+item.id+'" value="'+esc(item.expiry||"")+'"></label></div></details>'+
     (state.resizingId===item.id?sizePanelHTML(null,item):"")+"</div>";
@@ -2730,16 +2726,14 @@ function inventoryHTML(status){
   var cost=costSummary(items);
   var cov=coverageRows();
   var title=isBuy?"Buy List":"Pantry";
-  var sub=isBuy?"“Bought it” moves an item to your pantry or freezer."
-    :isFreezer?"Frozen food counts like pantry food. Keep at 0 °F, labeled, first-in first-out."
-    :"What you have on hand. Tap + Add to scan, search, or quick-enter.";
+  var sub=isFreezer?"Keep at 0 °F · first in, first out":"";
   var haveCount=state.items.filter(function(i){return i.status==="have";}).length;
   var freezerCount=state.items.filter(function(i){return i.status==="freezer";}).length;
   var segment=isBuy?"":
     '<div class="seg pantry-seg" role="group" aria-label="Pantry or freezer">'+
     '<button type="button" data-action="pantry-section" data-section="have" aria-pressed="'+(!isFreezer)+'">Pantry'+(haveCount?" ("+haveCount+")":"")+'</button>'+
     '<button type="button" data-action="pantry-section" data-section="freezer" aria-pressed="'+isFreezer+'">Freezer'+(freezerCount?" ("+freezerCount+")":"")+'</button></div>';
-  var html='<h1 class="largetitle">'+title+'</h1><p class="subtitle">'+sub+"</p>"+segment;
+  var html='<h1 class="largetitle">'+title+'</h1>'+(sub?'<p class="subtitle">'+sub+"</p>":"")+segment;
   if(isFreezer) html+=freezerToolsHTML();
   if(!items.length&&!(isBuy&&waterState().containers.some(function(c){return c.status==="buy";}))){
     html+='<div class="card"><div class="empty">Nothing here yet.<br><br>'+
@@ -2756,17 +2750,15 @@ function inventoryHTML(status){
   if(!isFreezer){
     var freezerCost=costSummary(state.items.filter(function(i){return i.status==="freezer";}));
     html+='<div class="card"><h2>'+(isBuy?"Budget":"Replacement value")+"</h2>"+
-      '<div class="kv"><span>'+(isBuy?"Whole-package total (what you'd pay)":"Estimated value on hand")+
+      '<div class="kv"><span>'+(isBuy?"Total":"Value on hand")+
       "</span><strong>"+fmtMoney(isBuy?cost.whole:cost.exact)+"</strong></div>"+
       (!isBuy&&freezerCost.exact>0
-        ? '<div class="kv"><span>Freezer subtotal</span><span>'+fmtMoney(freezerCost.exact)+"</span></div>"+
-          '<div class="kv"><span>Combined on hand (pantry + freezer)</span><strong>'+fmtMoney(cost.exact+freezerCost.exact)+"</strong></div>"
+        ? '<div class="kv"><span>+ Freezer</span><span>'+fmtMoney(freezerCost.exact)+"</span></div>"+
+          '<div class="kv"><span>Total on hand</span><strong>'+fmtMoney(cost.exact+freezerCost.exact)+"</strong></div>"
         :"")+
-      (isBuy?'<div class="kv"><span>Exact-quantity cost</span><span>'+fmtMoney(cost.exact)+"</span></div>"+
-        '<div class="kv"><span>Per goal day ('+state.goalDays+' days)</span><span>'+fmtMoney(cost.whole/state.goalDays)+"</span></div>"+
-        (buyKcal>0?'<div class="kv"><span>Per 1,000 calories</span><span>'+fmtMoney(cost.whole/(buyKcal/1000))+"</span></div>":"")
+      (isBuy?'<div class="kv"><span>Per day ('+state.goalDays+' days)</span><span>'+fmtMoney(cost.whole/state.goalDays)+"</span></div>"
         :"")+
-      (isBuy&&waterBuyCost()>0?'<div class="kv"><span>Includes water on the buy list</span><span>'+fmtMoney(waterBuyCost())+"</span></div>":"")+
+      (isBuy&&waterBuyCost()>0?'<div class="kv"><span>Includes water</span><span>'+fmtMoney(waterBuyCost())+"</span></div>":"")+
       (cost.unpriced?'<p class="dim small">'+cost.unpriced+" item(s) have no price set and are not in the total.</p>":"")+
       '<p class="dim small">Average US retail planning prices ('+E.PRICE_AS_OF+'), editable per item. Whole-package total rounds each quantity up to full packages.</p>'+
       (isBuy?'<div class="row no-print"><button type="button" class="btn" data-action="share-buy">Share buy list</button>'+
@@ -5403,17 +5395,17 @@ function renderAddSheet(){
   }
   sheet.innerHTML='<div class="scan-head"><h2>Add</h2>'+
     '<button type="button" class="scan-close" data-add-action="close" aria-label="Close add menu">✕</button></div>'+
-    '<p class="dim" style="margin:0 0 4px">Adding to:</p>'+
+    ''+
     '<div class="seg" role="group" aria-label="Destination">'+dests.map(function(d){
       return '<button type="button" data-add-action="dest" data-dest="'+d[0]+'" aria-pressed="'+
         (ADD_DEST===d[0])+'">'+d[1]+'</button>';
     }).join("")+'</div>'+
-    opt("scan","var(--teal)",BARCODE_ICON,"Scan barcode","Add to your "+destLabel+" by barcode")+
-    opt("search","var(--blue)",ICONS.foods,"Search foods",allFoods().length+" foods & supplies, standard packages")+
+    opt("scan","var(--teal)",BARCODE_ICON,"Scan","Barcode → "+destLabel)+
+    opt("search","var(--blue)",ICONS.foods,"Search",allFoods().length+" foods")+
     opt("quick","var(--purple)",
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>',
-      "Quick entry","Type it: “6 cans of tuna in pantry”")+
-    opt("water","#6f9fc4",ICONS.water,"Add water","Cases, jugs, and barrels");
+      "Quick entry","“6 cans of tuna”")+
+    opt("water","#6f9fc4",ICONS.water,"Water","Cases · jugs · barrels");
 }
 function openAddSheet(){
   if(document.getElementById("add-overlay")) return;
