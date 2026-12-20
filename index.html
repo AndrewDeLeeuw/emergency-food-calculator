@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#10151b" />
+<meta name="theme-color" content="#000000" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -661,6 +661,137 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--tan);outline-offset
 #sb-bar span{color:var(--dim) !important}
 #sb-bar input{background:#0c1117 !important;color:var(--ink) !important;border:1.5px solid #687b8c !important}
 
+
+/* ===== Apple-native (HIG) appearance =====
+   SF system font, iOS grouped backgrounds, system colors,
+   continuous rounded corners, hairline separators, left-aligned
+   type, translucent tab bar. Dark appearance. */
+:root{
+  --bg:#000; --card:#1c1c1e; --ink:#fff;
+  --dim:rgba(235,235,245,.6); --line:rgba(84,84,88,.65);
+  --blue:#0a84ff; --teal:#30d158; --orange:#ff9f0a; --purple:#bf5af2;
+  --pink:#ff375f; --green:#30d158; --red:#ff453a; --amber:#ffd60a;
+  --olive:#30d158; --olive-dark:#248a3d; --olive-bright:#30d158; --tan:#ff9f0a;
+  --radius:12px; color-scheme:dark;
+}
+body{background:#000;background-image:none;color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:17px;line-height:1.35;letter-spacing:-.01em;text-align:left;
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3,.hero-days,.stat .num,.next-step-lines .num{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:760px;padding:8px 16px calc(var(--tabbar-h) + 24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.largetitle{font-size:34px;font-weight:700;letter-spacing:-.02em;
+  text-transform:none;margin:10px 0 2px}
+.largetitle::before{display:none}
+.subtitle{color:var(--dim);font-size:15px;margin:0 0 16px}
+.card{background:#1c1c1e;border:0;border-radius:12px;padding:16px;
+  margin:0 0 16px;box-shadow:none}
+.card h2{font-size:20px;font-weight:600;letter-spacing:-.01em;
+  text-transform:none;color:#fff;margin:0 0 8px}
+.card h3{font-size:17px;font-weight:600}
+.small{font-size:13px} .dim{color:var(--dim)}
+a,button.linklike{color:#0a84ff;text-decoration:none}
+.btn{min-height:44px;border-radius:10px;padding:10px 16px;
+  font-size:17px;font-weight:600;background:#0a84ff;color:#fff;border:0}
+.btn:active{opacity:.7}
+.btn.secondary{background:#2c2c2e;color:#0a84ff;border:0}
+.btn.orange{background:#ff9f0a;color:#000}
+.btn.teal{background:#30d158;color:#000}
+.btn.sky{background:#64d2ff;color:#000}
+.btn.purple{background:#bf5af2;color:#fff}
+.btn.pink{background:#ff375f;color:#fff}
+.btn.ghost{background:transparent;color:#0a84ff}
+.btn.danger-ghost{background:transparent;color:#ff453a}
+.btn.replace{background:#ff453a;color:#fff}
+.btn.small-btn{min-height:36px;border-radius:9px;font-size:15px;padding:6px 12px}
+input,select,textarea{background:#2c2c2e;border:0;border-radius:10px;
+  color:#fff;padding:10px 12px;font-size:17px}
+input:focus,select:focus,textarea:focus{outline:none;
+  box-shadow:0 0 0 3px rgba(10,132,255,.45)}
+::placeholder{color:rgba(235,235,245,.3)}
+input[type="checkbox"]{accent-color:#30d158}
+.search{background-color:#2c2c2e;border-radius:10px;font-size:17px}
+.seg{background:rgba(118,118,128,.24);border:0;border-radius:9px;padding:2px}
+.seg button{border-radius:7px;color:#fff;font-size:15px;font-weight:500;min-height:36px}
+.seg button[aria-pressed="true"]{background:#636366;color:#fff;font-weight:600;
+  box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.cat-chips button{background:#2c2c2e;border:0;border-radius:999px;
+  color:#fff;font-size:15px;font-weight:500;min-height:36px;padding:6px 14px}
+.cat-chips button[aria-pressed="true"]{background:#0a84ff;color:#fff}
+.chip{border-radius:999px;box-shadow:none;font-size:12px;font-weight:600}
+.dot{border-radius:50%}
+.stat,.stat.blue,.stat.teal,.stat.orange,.stat.purple,.stat.sky{
+  background:#2c2c2e;border:0;border-radius:12px;color:#fff;padding:14px}
+.stat .num{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.stat .lbl{color:var(--dim);font-size:13px;font-weight:500}
+.stat.blue .num{color:#0a84ff}.stat.teal .num{color:#30d158}
+.stat.orange .num{color:#ff9f0a}.stat.purple .num{color:#bf5af2}
+.stat.sky .num{color:#64d2ff}
+.bar,.hero-bar{background:rgba(118,118,128,.32);border-radius:999px}
+.hero-bar{height:8px}.bar{height:6px}
+.hero-days{font-size:56px;font-weight:700;letter-spacing:-.03em}
+.hero-sub{font-size:17px;font-weight:600;color:var(--dim)}
+.hero-legend{font-size:13px;font-weight:500}
+.hero-legend .swatch{border-radius:50%}
+.hero-legend .swatch.onhand{background:#0a84ff}
+.hero-legend .swatch.buy{background:#ff9f0a}
+.food{border-bottom:.5px solid var(--line);padding:14px 0}
+.food .name{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.food-photo{border-radius:10px;border:0;background:#2c2c2e}
+.qty{border:0;border-radius:9px;background:rgba(118,118,128,.24)}
+.qty button{background:transparent;color:#0a84ff;font-weight:600}
+.qty input{background:transparent;color:#fff}
+table.needs th,table.needs td{border-bottom:.5px solid var(--line)}
+details{border-top:.5px solid var(--line)}
+details summary{font-weight:600}
+.alert,.empty,.person,.wiz-person,.suggest-adjuster{border-radius:12px}
+.alert{border:0}.alert.install{background:#1c2b1e}.alert.warn{background:#2e2a17}
+.empty{border:0;background:#1c1c1e}
+.person,.wiz-person{background:#2c2c2e}
+.suggest button{border:0;color:#0a84ff;background:#2c2c2e;border-radius:10px}
+.suggest button[aria-expanded="true"]{background:#0a84ff;color:#fff}
+.qty-chips button{border:0;color:#0a84ff;background:#2c2c2e;border-radius:999px}
+.qty-chips button[aria-pressed="true"]{background:#0a84ff;color:#fff}
+.tabbar{background:rgba(22,22,24,.82);border-top:.5px solid var(--line);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px)}
+.tabbar button{color:rgba(235,235,245,.6);font-size:10px;font-weight:500;
+  margin:0;border-radius:0;background:transparent}
+.tabbar button[aria-current="page"]{color:#0a84ff;background:transparent}
+.tabbar .badge{background:#ff453a;color:#fff;border-radius:999px}
+.tabbar button.add-tab{color:#0a84ff}
+.add-circle{border-radius:50%;background:#0a84ff;color:#fff;border:0;
+  box-shadow:0 4px 14px rgba(10,132,255,.45)}
+.tabbar button.add-tab:active .add-circle{background:#409cff}
+.toast{background:rgba(44,44,46,.92);border:0;border-radius:12px;color:#fff;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.scan-sheet{background:#1c1c1e;border-radius:16px 16px 0 0}
+@media(min-width:640px){.scan-sheet{border-radius:16px}}
+.scan-head h2{text-transform:none;letter-spacing:-.01em;font-size:20px;font-weight:600}
+.add-option{background:#2c2c2e;border-radius:12px;color:#fff}
+.add-option .ico{border-radius:9px}
+.meal-chip,.goal-grid button,.cook-opt{background:#2c2c2e;border:0;
+  border-radius:10px;color:#fff}
+.meal-chip[aria-pressed="true"],.cook-opt[aria-pressed="true"]{
+  background:#0a84ff;color:#fff;box-shadow:none}
+.goal-grid button[aria-pressed="true"]{background:#0a84ff;color:#fff}
+.preset-row button{border:0;background:#2c2c2e;color:#fff;border-radius:12px}
+.step-num{border-radius:50%;background:#2c2c2e;color:var(--dim)}
+.step.current .step-num{background:#0a84ff;color:#fff}
+.step.done .step-num{background:#30d158;color:#000}
+.checklist{border:0}
+.install-strip{border-radius:12px}
+.setup-kicker{color:var(--dim);letter-spacing:.06em}
+.setup-foot{background:#1c1c1e}
+.setup-skip-main{background:#2c2c2e;color:#fff}
+.wiz-dots .dot{border-radius:50%;background:#48484a}
+.wiz-dots .dot.done,.wiz-dots .dot.now{background:#0a84ff}
+.kit-dot{border-radius:50%}
+.plan-check{border-radius:50%;background:#2c2c2e}
+.plan-check[aria-pressed="true"]{background:#30d158}
+.meal-ico{border-radius:9px}
+.footer{color:var(--dim);font-size:13px;text-align:left}
 </style>
 </head>
 <body>
