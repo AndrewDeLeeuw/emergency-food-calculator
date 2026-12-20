@@ -3342,7 +3342,7 @@ function moreHTML(){
     ["Use & rotate",[["meals","Cook from stock"],["reminders","Reminders"],["binder","Binder"]]],
     ["Support & legal",[["support","Support"],["legal","Legal"],["data","Install"]]]
   ];
-  return '<h1 class="largetitle">More</h1>'+appearanceHTML()+
+  return '<h1 class="largetitle">More</h1>'+appearanceHTML()+'<div id="sb-slot"></div>'+
     groups.map(function(g){
       return '<div class="more-group"><p class="more-group-label">'+g[0]+'</p>'+
         '<div class="seg" role="group" aria-label="'+g[0]+' sections">'+
@@ -7958,6 +7958,7 @@ function render(keepScroll){
     : state.tab==="buy"?inventoryHTML("buy")
     : moreHTML();
   renderTabbar();
+  if(typeof sbRenderBar==="function")sbRenderBar();
   if(keepScroll) window.scrollTo(0,y);
   maybeNotifyBrowser();
   syncSetupPopup(keepScroll);
@@ -8863,33 +8864,33 @@ function sbStatus(msg){
   if (el) el.textContent = msg;
 }
 function sbRenderBar(){
+  var slot = document.getElementById("sb-slot");
   var bar = document.getElementById("sb-bar");
+  if (!slot){ if (bar) bar.remove(); return; }
   if (!bar){
     bar = document.createElement("div");
     bar.id = "sb-bar";
-    bar.style.cssText = "max-width:760px;margin:10px auto 0;padding:10px 14px;background:#eef4ff;border:1px solid #c7dbff;border-radius:14px;font-size:14px;color:#14213d";
-    var app = document.getElementById("app");
-    app.parentNode.insertBefore(bar, app);
+    bar.className = "card";
   }
+  if (bar.parentNode !== slot) slot.appendChild(bar);
   if (sbSession && sbSession.email){
-    bar.innerHTML = '<strong>Account:</strong> ' + esc(sbSession.email) +
-      ' <span id="sb-status" style="color:#3d5a80">synced privately to your account</span>' +
-      ' <button type="button" id="sb-signout" style="float:right;border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:6px 12px;font-weight:600">Sign out</button>' +
-      '<div style="clear:both"></div>';
+    bar.innerHTML = '<h2>Account</h2><p style="margin:0">' + esc(sbSession.email) + '</p>' +
+      '<p class="dim small" id="sb-status" style="margin:4px 0 12px">Synced privately to your account</p>' +
+      '<button type="button" id="sb-signout" class="btn secondary">Sign out</button>';
     document.getElementById("sb-signout").onclick = function(){
       sbSaveSession(null);
       toast("Signed out. Your data stays on this device.");
     };
   } else {
-    bar.innerHTML = '<strong>Sync across devices (optional):</strong> ' +
-      '<span style="color:#3d5a80">create an account and your entries follow you; only your account can see them.</span>' +
-      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
-      '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="flex:2;min-width:150px;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px">' +
-      '<input id="sb-password" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="flex:2;min-width:150px;padding:9px 11px;border:1px solid #b9cdf2;border-radius:9px;font-size:15px"></div>' +
-      '<div style="display:flex;gap:8px;margin-top:8px">' +
-      '<button type="button" id="sb-signin" style="flex:1;border:0;background:#0a6cff;color:#fff;border-radius:9px;padding:10px 14px;font-weight:600">Sign in</button>' +
-      '<button type="button" id="sb-signup" style="flex:1;border:1px solid #0a6cff;background:#fff;color:#0a6cff;border-radius:9px;padding:10px 14px;font-weight:600">Create account</button></div>' +
-      '<div id="sb-status" style="color:#3d5a80;margin-top:6px"></div>';
+    bar.innerHTML = '<h2>Sync across devices</h2>' +
+      '<p class="dim small" style="margin:0 0 12px">Optional. Only your account can see your entries.</p>' +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+      '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="Email" aria-label="Email">' +
+      '<input id="sb-password" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" aria-label="Password"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+      '<button type="button" id="sb-signin" class="btn" style="flex:1">Sign in</button>' +
+      '<button type="button" id="sb-signup" class="btn secondary" style="flex:1">Create account</button></div>' +
+      '<div id="sb-status" class="dim small" style="margin-top:8px"></div>';
     document.getElementById("sb-signin").onclick = function(){ sbPasswordAuth(false); };
     document.getElementById("sb-signup").onclick = function(){ sbPasswordAuth(true); };
   }
