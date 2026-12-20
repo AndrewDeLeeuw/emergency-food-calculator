@@ -1933,10 +1933,9 @@ function checklistHTML(){
     : step2
       ? '<p class="dim" style="margin:4px 0 0">Goal: <strong>'+state.goalDays+' days</strong>'+
         ' <button type="button" class="btn ghost small-btn" data-action="edit-goal">Change</button></p>'
-      : '<p class="dim" style="margin:4px 0 0">Pick 3, 7, 14, 30, 90, or 365 days — the same choices as Plan from meals.</p>';
+      : "";
   var b3=current===3
-    ? '<p class="dim" style="margin:4px 0 0">Add what you already have, browse the catalog, '+
-      'or grab a ready-made list — your days number updates as you go.</p>'+
+    ? ""+
       '<button type="button" class="btn primary-cta" data-action="open-add">Add food I have</button>'+
       '<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-action="tab" data-tab="foods">Browse foods</button>'+
       '<button type="button" class="btn secondary" data-action="open-kits">Starter kits</button>'+
@@ -1946,10 +1945,8 @@ function checklistHTML(){
     : step3
       ? '<p class="dim" style="margin:4px 0 0">'+state.items.length+' food item(s)'+
         (waterState().containers.length?', '+waterState().containers.length+' water container(s)':'')+'</p>'
-      : '<p class="dim" style="margin:4px 0 0">Add food you have, grab a starter kit, or build from meals you like.</p>';
-  return '<div class="card checklist"><h2>Prefer to start yourself?</h2>'+
-    '<p class="dim" style="margin-top:0">No problem — skip the questions and set up manually in three quick steps. '+
-    'You can run Plan from meals anytime under More.</p>'+
+      : "";
+  return '<div class="card checklist"><h2>Set up in 3 steps</h2>'+
     stepShell(1,step1,"Add your household",b1)+
     stepShell(2,step2,"Pick a goal",b2)+
     stepShell(3,step3,"Add food — or build from your meals",b3)+
@@ -2310,25 +2307,17 @@ function homeHTML(){
     hero='<p class="hero-days">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+' days</p>'+
       '<p class="hero-sub">of food on hand</p>'+
       '<p class="dim" style="margin:10px 0 0">For '+state.people.length+
-      (state.people.length===1?" person":" people")+' at '+fmt(dailyKcal)+' kcal/day'+
+      (state.people.length===1?" person":" people")+
       (hasFreezer?' — pantry '+fmt(pantryDays,pantryDays<10?1:0)+' days + freezer '+
         fmt(freezerDays,freezerDays<10?1:0)+' days':"")+
-      '. With the buy list: <strong style="color:var(--ink)">'+
-      fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+' days</strong>.</p>'+
-      '<p style="margin:8px 0 0"><strong>'+fmt(kcalRow.haveAmt)+' kcal</strong> '+
-      '<span class="dim">on hand of</span> <strong>'+fmt(kcalRow.need)+' kcal</strong> '+
-      '<span class="dim">for your '+state.goalDays+'-day goal ('+fmt(kcalRow.havePct)+'%)</span>'+
-      (kcalRow.deficit>0
-        ? '<br><span class="dim">Still short</span> <strong>'+fmt(kcalRow.deficit)+
-          ' kcal</strong> <span class="dim">for the goal.</span>'
-        : '<br><strong style="color:var(--green)">Calorie goal met</strong> '+
-          '<span class="dim">with pantry, freezer, and buy list.</span>')+
-      '</p>'+progressBar+waterHeroHTML(kcalRow);
+      ' · buy list: <strong style="color:var(--ink)">'+
+      fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+' days</strong></p>'+
+      ''+progressBar+waterHeroHTML(kcalRow);
     stats='<div class="stats">'+
-      '<div class="stat blue"><div class="num">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+'</div><div class="lbl">days of calories on hand</div></div>'+
-      '<div class="stat teal"><div class="num">'+fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+'</div><div class="lbl">days with buy list (goal '+state.goalDays+")</div></div>"+
-      '<div class="stat orange"><div class="num">'+fmtMoney(buyCost.whole)+'</div><div class="lbl">buy-list budget (whole packages)</div></div>'+
-      '<div class="stat purple"><div class="num">'+fmt(limiting.allPct)+'%</div><div class="lbl">limiting nutrient: '+E.NUTRIENT_META[limiting.key].label+"</div></div></div>"+
+      '<div class="stat blue"><div class="num">'+fmt(kcalRow.daysHave,kcalRow.daysHave<10?1:0)+'</div><div class="lbl">days on hand</div></div>'+
+      '<div class="stat teal"><div class="num">'+fmt(kcalRow.daysAll,kcalRow.daysAll<10?1:0)+'</div><div class="lbl">days with buy list</div></div>'+
+      '<div class="stat orange"><div class="num">'+fmtMoney(buyCost.whole)+'</div><div class="lbl">buy list</div></div>'+
+      '<div class="stat purple"><div class="num">'+fmt(limiting.allPct)+'%</div><div class="lbl">weakest: '+E.NUTRIENT_META[limiting.key].label+"</div></div></div>"+
       infoHTML("About these numbers","On-hand replacement value ≈ "+fmtMoney(pantryValue.exact+freezerValue.exact)+
       " (pantry "+fmtMoney(pantryValue.exact)+" + freezer "+fmtMoney(freezerValue.exact)+")"+
       (buyCost.whole>0?" · buy list ≈ "+fmtMoney(buyCost.whole/state.goalDays)+" per goal day":"")+
@@ -2342,14 +2331,13 @@ function homeHTML(){
   return '<h1 class="largetitle">DaysReady</h1>'+
     '<p class="subtitle">How many days is your household covered?</p>'+
     (setupIncomplete()?checklistHTML():"")+
-    '<div class="card"><h2>Your coverage</h2>'+hero+stats+
+    '<div class="card">'+hero+stats+
     nextActionHTML(cov,kcalRow)+'</div>'+nextStepCardHTML(kcalRow)+
     installStripHTML(hasValue)+
     alertsHTML()+
     topGapsHTML(cov)+
     setupCardHTML(cov)+
-    '<p class="footer">Nutrition values are typical estimates per standard package. Always follow package dates and labels.<br>'+
-    'Estimates only — not medical or emergency advice.<br>'+     '<a href="faq.html">How many days of food and water should you have? FAQ ›</a><br>'+
+    '<p class="footer">Estimates only — follow package dates and labels.<br>'+     '<a href="faq.html">How many days of food and water should you have? FAQ ›</a><br>'+
     '<button type="button" class="linklike" data-action="goto-legal" data-target="legal-safety">Safety, Terms &amp; Privacy ›</button></p>';
 }
 
@@ -2460,12 +2448,10 @@ function foodCardHTML(food){
     .reduce(function(s,i){return s+i.quantity;},0);
   var isSupplies=food.category===SUPPLIES;
   return '<div class="food"><div class="food-head">'+foodPhotoHTML(food)+
-    '<div class="food-head-main"><div class="spread"><span class="name">'+esc(food.name)+"</span>"+
-    catChip(food.category)+"</div>"+
+    '<div class="food-head-main"><div class="spread"><span class="name">'+esc(food.name)+"</span></div>"+
     '<p class="dim small" style="margin:4px 0 0">'+esc(food.unitLabel)+" · "+foodShelfLabel(food)+
     (isSupplies?" · non-food supply (budget only, no nutrition)"
-      :" · "+fmt(per.kcal)+" kcal, "+fmt(per.protein)+" g protein, "+fmt(per.fiber)+" g fiber per package")+
-    (food.note?" · "+esc(food.note):"")+"</p>"+
+      :" · "+fmt(per.kcal)+" kcal · "+fmt(per.protein)+"g protein")+"</p>"+
     priceLineHTML(food,null)+"</div></div>"+
     ((inPantry||inBuy||inFreezer)?'<p class="small" style="margin:4px 0 0">'+
       (inPantry?'<span class="chip" style="'+chipStyle("#7fa383")+'">Pantry: '+fmtQty(inPantry)+"</span> ":"")+
@@ -2477,9 +2463,9 @@ function foodCardHTML(food){
     '<button type="button" data-action="qty-step" data-key="'+esc(food.key)+'" data-d="1" aria-label="Increase quantity of '+esc(food.name)+'">+</button></span>'+
     (isFrozenFood(food)
       ? '<button type="button" class="btn sky" data-action="add-food" data-key="'+esc(food.key)+'" data-status="freezer">Freezer</button>'
-      : '<button type="button" class="btn teal" data-action="add-food" data-key="'+esc(food.key)+'" data-status="have">Have it</button>')+
+      : '<button type="button" class="btn teal" data-action="add-food" data-key="'+esc(food.key)+'" data-status="have">Have</button>')+
     '<button type="button" class="btn orange" data-action="add-food" data-key="'+esc(food.key)+'" data-status="buy">Buy list</button>'+
-    '<button type="button" class="btn secondary" data-action="custom-size" data-key="'+esc(food.key)+'">Custom size</button>'+
+    '<button type="button" class="btn secondary" data-action="custom-size" data-key="'+esc(food.key)+'">Size</button>'+
     "</div>"+
     (state.sizingKey===food.key?sizePanelHTML(food,null):"")+"</div>";
 }
@@ -2535,7 +2521,7 @@ function foodsHTML(){
       (state.category===c)+'">'+esc(c)+" ("+count+")</button>";
   }).join("");
   return '<h1 class="largetitle">Foods & supplies</h1>'+
-    '<p class="subtitle">'+allFoods().length+" products, standard package sizes. Tap + Add to scan or quick-enter.</p>"+
+    '<p class="subtitle">'+allFoods().length+" products</p>"+
     '<div class="card"><input class="search" type="search" placeholder="Search rice, salmon, mylar, vitamin…" '+
     'value="'+esc(state.search)+'" data-search aria-label="Search foods">'+
     '<div class="cat-chips">'+chips+"</div>"+
@@ -3110,7 +3096,7 @@ function moreHTML(){
     ["Use & rotate",[["meals","Cook from stock"],["reminders","Reminders"],["binder","Binder"]]],
     ["Support & legal",[["support","Support"],["legal","Legal"],["data","Install"]]]
   ];
-  return '<h1 class="largetitle">More</h1><p class="subtitle">Plan from meals and starter kits, cook from stock, preserve and rotate, binder, support, legal, install &amp; data.</p>'+
+  return '<h1 class="largetitle">More</h1>'+
     groups.map(function(g){
       return '<div class="more-group"><p class="more-group-label">'+g[0]+'</p>'+
         '<div class="seg" role="group" aria-label="'+g[0]+' sections">'+
@@ -3559,7 +3545,7 @@ function waterHTML(){
   var have=w.containers.filter(function(c){return c.status!=="buy";});
   var buy=w.containers.filter(function(c){return c.status==="buy";});
   var html='<h1 class="largetitle">Water</h1>'+
-    '<p class="subtitle">Stored gallons and days of water. Tap + Add to scan a case.</p>';
+    '';
   html+='<div class="card"><h2>Your water coverage</h2>';
   if(state.people.length){
     html+='<p class="hero-days">'+fmt(s.daysHave,s.daysHave<10?1:0)+' days</p>'+
