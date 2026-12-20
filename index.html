@@ -833,7 +833,7 @@ details summary{font-weight:600}
 :root[data-theme="light"] .seg button{color:#000}
 :root[data-theme="light"] .seg button[aria-pressed="true"]{background:#fff;color:#000;
   box-shadow:0 3px 8px rgba(0,0,0,.12)}
-:root[data-theme="light"] .cat-chips button{background:#fff;color:#000}
+:root[data-theme="light"] .cat-chips button{background:#f2f2f7;color:#000}
 :root[data-theme="light"] .cat-chips button[aria-pressed="true"]{background:#007aff;color:#fff}
 :root[data-theme="light"] .stat,:root[data-theme="light"] .stat.blue,
 :root[data-theme="light"] .stat.teal,:root[data-theme="light"] .stat.orange,
@@ -2241,17 +2241,16 @@ function householdHTML(cov){
   if(state.people.length){
     var d=cov.daily;
     needs='<div class="card"><h2>Household needs</h2><div style="overflow-x:auto"><table class="needs"><thead><tr>'+
-      "<th>Nutrient</th><th>Per day</th><th>Per week</th><th>Per month</th><th>"+state.goalDays+"-day goal</th></tr></thead><tbody>"+
+      "<th>Nutrient</th><th>Per day</th><th>Per week</th><th>"+state.goalDays+"-day goal</th></tr></thead><tbody>"+
       E.NUTRIENT_KEYS.map(function(k){
         var m=E.NUTRIENT_META[k];
         return "<tr><td><span class='dot' style='background:"+NUTRIENT_COLORS[k]+"'></span> "+m.label+
           "</td><td>"+fmt(d[k],m.decimals)+" "+m.unit+"</td><td>"+fmt(d[k]*7,m.decimals)+
-          "</td><td>"+fmt(d[k]*30,m.decimals)+"</td><td><strong>"+fmt(d[k]*state.goalDays,m.decimals)+
+          +"</td><td><strong>"+fmt(d[k]*state.goalDays,m.decimals)+
           "</strong></td></tr>";
       }).join("")+
       (function(){var ws=waterSummary();return "<tr><td><span class='dot' style='background:#6f9fc4'></span> Water</td><td>"+
-        fmtGal(ws.dailyGal)+" gal</td><td>"+fmtGal(ws.dailyGal*7)+" gal</td><td>"+fmtGal(ws.dailyGal*30)+
-        " gal</td><td><strong>"+fmtGal(ws.goalGal)+" gal</strong></td></tr>";})()+
+        fmtGal(ws.dailyGal)+" gal</td><td>"+fmtGal(ws.dailyGal*7)+" gal</td><td><strong>"+fmtGal(ws.goalGal)+" gal</strong></td></tr>";})()+
       "</tbody></table></div>"+
       '<p class="dim small">Calorie estimates follow the Dietary Guidelines for Americans; nutrient targets follow National Academies DRIs. Planning estimates, not medical advice.</p></div>';
   }
@@ -3380,8 +3379,8 @@ function foodCookNeed(food){
   if(/suppl|supplement|spice|seasoning/.test(cat)) return "none";
   if(/frozen/.test(cat)||/^fz-/.test(food.key)) return "cook";
   if(/freeze-dried|dehydrated.*(meal|entree)|instant|ramen|couscous|instant oats|oatmeal packet/.test(name)) return "hotwater";
-  if(/canned|ready|bar|jerky|nut|seed|dried fruit|raisin|dates|prunes|cracker|chip|peanut butter|almond butter|tuna|salmon|sardine|spam|uht|powdered milk|drink mix|juice|honey|jam|jelly|sugar|salt|oil|vinegar|condensed/.test(name)) return "nocook";
-  if(/rice|pasta|spaghetti|macaroni|noodle|bean|lentil|pea|flour|oat|quinoa|barley|bulgur|farro|millet|cornmeal|grits|pancake|biscuit mix|potato flake|powdered egg|tvp/.test(name)) return "cook";
+  if(/tortilla|rice cake|goat milk|oat milk|dried peach|syrup|canned|ready|bar|jerky|nut|seed|dried fruit|raisin|dates|prunes|cracker|chip|peanut butter|almond butter|tuna|salmon|sardine|spam|uht|powdered milk|drink mix|juice|honey|jam|jelly|sugar|salt|oil|vinegar|condensed/.test(name)) return "nocook";
+  if(/barley|popcorn|farina|mix|rice|pasta|spaghetti|macaroni|noodle|bean|lentil|pea|flour|oat|quinoa|barley|bulgur|farro|millet|cornmeal|grits|pancake|biscuit mix|potato flake|powdered egg|tvp/.test(name)) return "cook";
   if(/dehydrated|freeze/.test(cat)) return "hotwater";
   return "nocook";
 }
@@ -7706,6 +7705,7 @@ function handleSetupAction(action,btn){
   }
   if(action==="wizard-cooking"){
     mealPrefs().cooking=btn.getAttribute("data-cooking");
+    mealPrefs().cookingMethods=[btn.getAttribute("data-cooking")];
     WIZ_UI=null;render(true);return true;
   }
   /* Editable people rows in the household step. Same state.people the
