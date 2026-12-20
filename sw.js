@@ -1,4 +1,4 @@
-const CACHE = "daysready-v21";
+const CACHE = "daysready-v22";
 const ASSETS = ["./", "index.html", "faq.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

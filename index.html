@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#000000" />
+<script>
+(function(){try{
+  var m=localStorage.getItem("daysready-appearance")||"auto";
+  var dark=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  document.documentElement.setAttribute("data-appearance",m);
+  var tc=document.querySelector('meta[name="theme-color"]');
+  if(tc)tc.setAttribute("content",dark?"#000000":"#f2f2f7");
+}catch(e){}})();
+</script>
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -792,6 +802,94 @@ details summary{font-weight:600}
 .plan-check[aria-pressed="true"]{background:#30d158}
 .meal-ico{border-radius:9px}
 .footer{color:var(--dim);font-size:13px;text-align:left}
+
+/* ===== Light appearance (iOS grouped light) ===== */
+:root[data-theme="light"]{
+  --bg:#f2f2f7; --card:#fff; --ink:#000;
+  --dim:rgba(60,60,67,.6); --line:rgba(60,60,67,.29);
+  --blue:#007aff; --teal:#34c759; --orange:#ff9500; --purple:#af52de;
+  --pink:#ff2d55; --green:#34c759; --red:#ff3b30; --amber:#ffcc00;
+  --olive:#34c759; --olive-dark:#248a3d; --olive-bright:#248a3d; --tan:#ff9500;
+  color-scheme:light;
+}
+:root[data-theme="light"] body{background:#f2f2f7;color:#000}
+:root[data-theme="light"] .card{background:#fff}
+:root[data-theme="light"] .card h2{color:#000}
+:root[data-theme="light"] a,:root[data-theme="light"] button.linklike{color:#007aff}
+:root[data-theme="light"] .btn{background:#007aff;color:#fff}
+:root[data-theme="light"] .btn.secondary{background:rgba(120,120,128,.12);color:#007aff}
+:root[data-theme="light"] .btn.orange{background:#ff9500;color:#000}
+:root[data-theme="light"] .btn.teal{background:#34c759;color:#000}
+:root[data-theme="light"] .btn.sky{background:#5ac8fa;color:#000}
+:root[data-theme="light"] .btn.purple{background:#af52de;color:#fff}
+:root[data-theme="light"] .btn.pink{background:#ff2d55;color:#fff}
+:root[data-theme="light"] .btn.ghost{background:transparent;color:#007aff}
+:root[data-theme="light"] .btn.danger-ghost{background:transparent;color:#ff3b30}
+:root[data-theme="light"] .btn.replace{background:#ff3b30;color:#fff}
+:root[data-theme="light"] input,:root[data-theme="light"] select,
+:root[data-theme="light"] textarea{background:#f2f2f7;color:#000}
+:root[data-theme="light"] input:focus,:root[data-theme="light"] select:focus,
+:root[data-theme="light"] textarea:focus{box-shadow:0 0 0 3px rgba(0,122,255,.35)}
+:root[data-theme="light"] ::placeholder{color:rgba(60,60,67,.3)}
+:root[data-theme="light"] input[type="checkbox"]{accent-color:#34c759}
+:root[data-theme="light"] .search{background-color:#f2f2f7}
+:root[data-theme="light"] .seg{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .seg button{color:#000}
+:root[data-theme="light"] .seg button[aria-pressed="true"]{background:#fff;color:#000;
+  box-shadow:0 3px 8px rgba(0,0,0,.12)}
+:root[data-theme="light"] .cat-chips button{background:#fff;color:#000}
+:root[data-theme="light"] .cat-chips button[aria-pressed="true"]{background:#007aff;color:#fff}
+:root[data-theme="light"] .stat,:root[data-theme="light"] .stat.blue,
+:root[data-theme="light"] .stat.teal,:root[data-theme="light"] .stat.orange,
+:root[data-theme="light"] .stat.purple,:root[data-theme="light"] .stat.sky{
+  background:#f2f2f7;color:#000}
+:root[data-theme="light"] .stat.blue .num{color:#007aff}
+:root[data-theme="light"] .stat.teal .num{color:#248a3d}
+:root[data-theme="light"] .stat.orange .num{color:#c93400}
+:root[data-theme="light"] .stat.purple .num{color:#af52de}
+:root[data-theme="light"] .stat.sky .num{color:#0071a4}
+:root[data-theme="light"] .bar,:root[data-theme="light"] .hero-bar{background:rgba(120,120,128,.2)}
+:root[data-theme="light"] .hero-legend .swatch.onhand{background:#007aff}
+:root[data-theme="light"] .hero-legend .swatch.buy{background:#ff9500}
+:root[data-theme="light"] .food-photo{background:#f2f2f7}
+:root[data-theme="light"] .qty{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .qty button{color:#007aff}
+:root[data-theme="light"] .qty input{background:transparent;color:#000}
+:root[data-theme="light"] .alert.install{background:#e6f4ea}
+:root[data-theme="light"] .alert.warn{background:#fff4d6}
+:root[data-theme="light"] .empty{background:#fff}
+:root[data-theme="light"] .person,:root[data-theme="light"] .wiz-person{background:#f2f2f7}
+:root[data-theme="light"] .suggest button{color:#007aff;background:#f2f2f7}
+:root[data-theme="light"] .suggest button[aria-expanded="true"]{background:#007aff;color:#fff}
+:root[data-theme="light"] .qty-chips button{color:#007aff;background:#f2f2f7}
+:root[data-theme="light"] .qty-chips button[aria-pressed="true"]{background:#007aff;color:#fff}
+:root[data-theme="light"] .tabbar{background:rgba(249,249,249,.82)}
+:root[data-theme="light"] .tabbar button{color:rgba(60,60,67,.6)}
+:root[data-theme="light"] .tabbar button[aria-current="page"]{color:#007aff}
+:root[data-theme="light"] .tabbar .badge{background:#ff3b30}
+:root[data-theme="light"] .tabbar button.add-tab{color:#007aff}
+:root[data-theme="light"] .add-circle{background:#007aff;
+  box-shadow:0 4px 14px rgba(0,122,255,.4)}
+:root[data-theme="light"] .tabbar button.add-tab:active .add-circle{background:#409cff}
+:root[data-theme="light"] .toast{background:rgba(44,44,46,.92);color:#fff}
+:root[data-theme="light"] .scan-sheet{background:#fff}
+:root[data-theme="light"] .add-option{background:#f2f2f7;color:#000}
+:root[data-theme="light"] .meal-chip,:root[data-theme="light"] .goal-grid button,
+:root[data-theme="light"] .cook-opt{background:#f2f2f7;color:#000}
+:root[data-theme="light"] .meal-chip[aria-pressed="true"],
+:root[data-theme="light"] .cook-opt[aria-pressed="true"],
+:root[data-theme="light"] .goal-grid button[aria-pressed="true"]{background:#007aff;color:#fff}
+:root[data-theme="light"] .preset-row button{background:#f2f2f7;color:#000}
+:root[data-theme="light"] .step-num{background:#f2f2f7}
+:root[data-theme="light"] .step.current .step-num{background:#007aff;color:#fff}
+:root[data-theme="light"] .step.done .step-num{background:#34c759;color:#000}
+:root[data-theme="light"] .setup-foot{background:#fff}
+:root[data-theme="light"] .setup-skip-main{background:#f2f2f7;color:#000}
+:root[data-theme="light"] .wiz-dots .dot{background:#d1d1d6}
+:root[data-theme="light"] .wiz-dots .dot.done,
+:root[data-theme="light"] .wiz-dots .dot.now{background:#007aff}
+:root[data-theme="light"] .plan-check{background:#f2f2f7}
+:root[data-theme="light"] .plan-check[aria-pressed="true"]{background:#34c759}
 </style>
 </head>
 <body>
@@ -3213,13 +3311,38 @@ function dataHTML(){
     "Supplements bridge micronutrient gaps; they do not replace food. Check upper limits and talk to a clinician about iron, vitamins A/D, pregnancy, kids' doses, and medication interactions.</p>"+
     '<p class="dim small">Scanned-product data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free crowd-sourced database available under the Open Database License (ODbL). Values come from package labels and can be incomplete — the scan confirmation shows what is not estimated, and you can edit everything before adding.</p></div>';
 }
+
+function appearanceMode(){
+  try{return localStorage.getItem("daysready-appearance")||"auto";}catch(e){return "auto";}
+}
+function applyAppearance(mode){
+  var dark=mode==="dark"||(mode!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  document.documentElement.setAttribute("data-appearance",mode);
+  var tc=document.querySelector('meta[name="theme-color"]');
+  if(tc)tc.setAttribute("content",dark?"#000000":"#f2f2f7");
+}
+function appearanceHTML(){
+  var mode=appearanceMode();
+  var opts=[["auto","Auto"],["light","Light"],["dark","Dark"]];
+  return '<div class="card"><h2>Appearance</h2>'+
+    '<div class="seg" role="group" aria-label="Appearance">'+opts.map(function(o){
+      return '<button type="button" data-action="appearance" data-mode="'+o[0]+
+        '" aria-pressed="'+(mode===o[0])+'">'+o[1]+"</button>";
+    }).join("")+"</div></div>";
+}
+try{
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){
+    if(appearanceMode()==="auto")applyAppearance("auto");
+  });
+}catch(e){}
 function moreHTML(){
   var groups=[
     ["Plan",[["setup","Plan from meals"],["preserve","Preserve"]]],
     ["Use & rotate",[["meals","Cook from stock"],["reminders","Reminders"],["binder","Binder"]]],
     ["Support & legal",[["support","Support"],["legal","Legal"],["data","Install"]]]
   ];
-  return '<h1 class="largetitle">More</h1>'+
+  return '<h1 class="largetitle">More</h1>'+appearanceHTML()+
     groups.map(function(g){
       return '<div class="more-group"><p class="more-group-label">'+g[0]+'</p>'+
         '<div class="seg" role="group" aria-label="'+g[0]+' sections">'+
@@ -7926,6 +8049,10 @@ document.addEventListener("click",function(ev){
     if(destTab==="freezer"){state.tab="pantry";state.pantrySection="freezer";}
     else state.tab=destTab;
     render(); window.scrollTo(0,0);
+  }else if(action==="appearance"){
+    var mode=btn.getAttribute("data-mode")||"auto";
+    try{localStorage.setItem("daysready-appearance",mode);}catch(e){}
+    applyAppearance(mode); render(true);
   }else if(action==="more-section"){
     pendingSuggestion=null;
     state.moreSection=btn.getAttribute("data-section"); render(true);
